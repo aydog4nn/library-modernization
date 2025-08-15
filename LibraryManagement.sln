@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.13.35931.197 d17.13
+VisualStudioVersion = 17.13.35931.197
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Business", "Business\Business.csproj", "{F13B1CDC-58E8-4768-B2B6-5705BADB276B}"
 EndProject
@@ -14,6 +14,30 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "PL", "PL", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UI.Web", "UI.Web\UI.Web.csproj", "{D513AE1E-5D59-434C-8459-D94A446CC244}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "images", "images", "{E3134177-56A9-45A8-BE45-021F397453AE}"
+	ProjectSection(SolutionItems) = preProject
+		..\..\..\Pictures\detailed_layeredarch.png = ..\..\..\Pictures\detailed_layeredarch.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_AddBook.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_AddBook.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_AddBook_author.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_AddBook_author.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_AddBook_categoryorauthor.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_AddBook_categoryorauthor.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Authors.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Authors.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Authors_Delete.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Authors_Delete.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Authors_DeleteAlert.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Authors_DeleteAlert.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Author_Details.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Author_Details.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Author_Edit.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Author_Edit.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Books_CreateJFIFfileuploaderror.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Books_CreateJFIFfileuploaderror.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories_Delete.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories_Delete.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories_Details.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories_Details.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories_Edit.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Categories_Edit.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB-SQLServer\LB_dbo.authors.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB-SQLServer\LB_dbo.authors.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB-SQLServer\LB_dbo.books.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB-SQLServer\LB_dbo.books.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB-SQLServer\LB_dto.categories.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB-SQLServer\LB_dto.categories.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Home.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Home.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Home_Filter.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LB_Home_Filter.png
+		..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LM_Categories_Create.png = ..\..\..\Pictures\SeymaNurDalamanli-LibraryManagement\LM_Categories_Create.png
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

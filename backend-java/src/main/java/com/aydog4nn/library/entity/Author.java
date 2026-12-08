@@ -1,4 +1,4 @@
-package com.aydog4nn.library.domain.model;
+package com.aydog4nn.library.entity;
 
 import java.util.ArrayList;
 import java.util.List;

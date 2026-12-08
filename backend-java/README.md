@@ -2,6 +2,32 @@
 
 Kitap ekleme akışı `POST /api/books` üzerinden çalışır. Listeleme, detay ve arayüz bağlantısı henüz tamamlanmadı.
 
+## Dosya yapısı
+
+Java kodu `src/main/java/com/aydog4nn/library` altında katmanlara ayrılır:
+
+```text
+controller/                 HTTP istekleri ve yanıtları
+dto/book/                   Kitap istek ve yanıt modelleri
+entity/                     JPA modelleri ve ilişkiler
+repository/                 Kitap, yazar ve kategori veritabanı erişimi
+service/
+  BookCreateService         Servis sözleşmesi
+  impl/
+    BookCreateServiceImpl   İş akışı ve transaction yönetimi
+mapper/                     Entity → DTO dönüşümleri
+validation/                 Form ve alanlar arası kurallar
+storage/
+  CoverStorage              Kapak doğrulama/saklama sözleşmesi
+  FileSystemCoverStorage    Yerel dosya sistemi uygulaması
+  ValidatedCover            Doğrulanmış kapak verisi
+exception/                  Uygulama hataları ve HTTP hata yanıtları
+```
+
+Controller `BookCreateService` interface'ini ister. Spring, `@Service` ile kayıtlı `BookCreateServiceImpl` nesnesini verir. Servis de `CoverStorage` sözleşmesini kullanır; mevcut `@Component` uygulaması `FileSystemCoverStorage` sınıfıdır. İş kuralları ve transaction sınırı servis uygulamasında kalır. Repository'ler Spring Data interface'leridir; uygulamalarını Spring üretir.
+
+Validator ve mapper gibi tek görevi olan yardımcı sınıflara ayrıca interface eklenmedi. Bu düzenleme paket ve bağımlılık sınırlarını belirler; bağımsız Maven modülleri veya tam bir hexagonal mimari değildir. Servis sözleşmesi şimdilik dosya girdisinde Spring'in `MultipartFile` türünü kullanır.
+
 ## Çalıştırma
 
 Java 21 veya üzeri ve Maven gerekir. Uygulama SQL Server kullanır; H2 yalnızca otomatik testlerin bağımlılığıdır.

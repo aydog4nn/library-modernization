@@ -1,7 +1,7 @@
-package com.aydog4nn.library.book.validation;
+package com.aydog4nn.library.validation;
 
-import com.aydog4nn.library.book.dto.BookCreateRequest;
-import com.aydog4nn.library.common.ApiException;
+import com.aydog4nn.library.dto.book.BookCreateRequest;
+import com.aydog4nn.library.exception.ApiException;
 import jakarta.validation.Validator;
 import java.time.Year;
 import java.util.LinkedHashMap;

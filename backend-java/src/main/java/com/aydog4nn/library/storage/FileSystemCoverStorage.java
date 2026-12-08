@@ -1,6 +1,6 @@
-package com.aydog4nn.library.book.storage;
+package com.aydog4nn.library.storage;
 
-import com.aydog4nn.library.common.ApiException;
+import com.aydog4nn.library.exception.ApiException;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -20,15 +20,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 @Component
-public class CoverStorage {
+public class FileSystemCoverStorage implements CoverStorage {
     private static final int MAX_BYTES = 5 * 1024 * 1024;
     private static final long MAX_PIXELS = 20_000_000;
     private final Path directory;
 
-    public CoverStorage(@Value("${library.upload-directory}") String directory) {
+    public FileSystemCoverStorage(@Value("${library.upload-directory}") String directory) {
         this.directory = Path.of(directory).toAbsolutePath().normalize();
     }
 
+    @Override
     public ValidatedCover validate(MultipartFile file) {
         if (file == null || isUnselectedFile(file)) {
             return null;
@@ -43,6 +44,7 @@ public class CoverStorage {
         return new ValidatedCover(bytes, extension);
     }
 
+    @Override
     public String store(ValidatedCover cover) {
         String filename = UUID.randomUUID() + "." + cover.extension;
         try {
@@ -54,6 +56,7 @@ public class CoverStorage {
         }
     }
 
+    @Override
     public void delete(String filename) throws IOException {
         Path target = directory.resolve(filename).normalize();
         if (!target.getParent().equals(directory)) {

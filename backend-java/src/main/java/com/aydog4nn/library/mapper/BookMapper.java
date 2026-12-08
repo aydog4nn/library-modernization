@@ -1,7 +1,7 @@
-package com.aydog4nn.library.book.mapper;
+package com.aydog4nn.library.mapper;
 
-import com.aydog4nn.library.book.dto.BookListResponse;
-import com.aydog4nn.library.domain.model.Book;
+import com.aydog4nn.library.dto.book.BookListResponse;
+import com.aydog4nn.library.entity.Book;
 
 public final class BookMapper {
     private BookMapper() {

@@ -1,8 +1,8 @@
-package com.aydog4nn.library.book.controller;
+package com.aydog4nn.library.controller;
 
-import com.aydog4nn.library.book.dto.BookCreateRequest;
-import com.aydog4nn.library.book.dto.BookListResponse;
-import com.aydog4nn.library.book.service.BookCreateService;
+import com.aydog4nn.library.dto.book.BookCreateRequest;
+import com.aydog4nn.library.dto.book.BookListResponse;
+import com.aydog4nn.library.service.BookCreateService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

@@ -1,4 +1,4 @@
-package com.aydog4nn.library.book.dto;
+package com.aydog4nn.library.dto.book;
 
 import java.time.LocalDateTime;
 

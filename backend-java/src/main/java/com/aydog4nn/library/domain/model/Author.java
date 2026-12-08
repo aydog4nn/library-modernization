@@ -2,12 +2,34 @@ package com.aydog4nn.library.domain.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.Nationalized;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+@Entity
+@Table(name = "Authors")
 public class Author extends BaseEntity {
+    @Nationalized
+    @JdbcTypeCode(SqlTypes.NVARCHAR)
+    @Column(name = "FirstName", nullable = false, length = Integer.MAX_VALUE)
     private String firstName;
+    @Nationalized
+    @JdbcTypeCode(SqlTypes.NVARCHAR)
+    @Column(name = "LastName", nullable = false, length = Integer.MAX_VALUE)
     private String lastName;
+    @Nationalized
+    @JdbcTypeCode(SqlTypes.NVARCHAR)
+    @Column(name = "Biography", length = Integer.MAX_VALUE)
     private String biography;
+    @Nationalized
+    @JdbcTypeCode(SqlTypes.NVARCHAR)
+    @Column(name = "PhotoPath", length = Integer.MAX_VALUE)
     private String photoPath;
+    @OneToMany(mappedBy = "author")
     private List<Book> books = new ArrayList<>();
 
     public String getFirstName() {

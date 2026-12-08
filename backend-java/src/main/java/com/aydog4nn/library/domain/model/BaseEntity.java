@@ -1,12 +1,23 @@
 package com.aydog4nn.library.domain.model;
 
 import java.time.LocalDateTime;
+import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
 
-/** Shared fields from the original C# BaseEntity. Persistence mapping comes next. */
+@MappedSuperclass
 public abstract class BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "Id")
     private Integer id;
+    @Column(name = "CreateDate", nullable = false)
     private LocalDateTime createDate = LocalDateTime.now();
+    @Column(name = "Active", nullable = false)
     private boolean active = true;
+    @Column(name = "Deleted", nullable = false)
     private boolean deleted = false;
 
     public Integer getId() {

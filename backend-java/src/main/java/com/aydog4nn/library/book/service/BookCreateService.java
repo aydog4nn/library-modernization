@@ -55,68 +55,123 @@ public class BookCreateService {
     public BookListResponse create(BookCreateRequest request, MultipartFile coverFile) {
         validator.validate(request);
         ValidatedCover cover = covers.validate(coverFile);
+        return createInTransaction(request, cover);
+    }
+
+    private BookListResponse createInTransaction(BookCreateRequest request, ValidatedCover cover) {
         AtomicReference<String> storedCover = new AtomicReference<>();
         try {
-            return transaction.execute(status -> {
-                String title = request.title().strip();
-                if (books.existsByTitleIgnoreCaseAndDeletedFalse(title)) {
-                    throw new ApiException(HttpStatus.CONFLICT, "Bu başlıkta bir kitap zaten var.");
-                }
-                // Check both existing references before creating any new records.
-                Author author = request.authorId() == null ? null : authors.findById(request.authorId())
-                        .filter(a -> a.isActive() && !a.isDeleted())
-                        .orElseThrow(() -> invalidReference("authorId", "Seçilen yazar bulunamadı veya aktif değil."));
-                Category category = request.categoryId() == null ? null : categories.findById(request.categoryId())
-                        .filter(c -> c.isActive() && !c.isDeleted())
-                        .orElseThrow(() -> invalidReference("categoryId", "Seçilen kategori bulunamadı veya aktif değil."));
-
-                if (author == null) {
-                    String firstName = request.newAuthorFirstName().strip();
-                    String lastName = request.newAuthorLastName().strip();
-                    author = authors.findFirstByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndActiveTrueAndDeletedFalse(
-                            firstName, lastName).orElseGet(() -> {
-                        Author created = new Author();
-                        created.setFirstName(firstName);
-                        created.setLastName(lastName);
-                        return authors.save(created);
-                    });
-                }
-                if (category == null) {
-                    String name = request.newCategoryName().strip();
-                    category = categories.findFirstByNameIgnoreCaseAndActiveTrueAndDeletedFalse(name)
-                            .orElseGet(() -> {
-                                Category created = new Category();
-                                created.setName(name);
-                                return categories.save(created);
-                            });
-                }
-                if (cover != null) {
-                    storedCover.set(covers.store(cover));
-                }
-                Book book = new Book();
-                book.setTitle(title);
-                book.setPublishYear(request.publishYear());
-                book.setDescription(request.description());
-                book.setAuthor(author);
-                book.setCategory(category);
-                book.setCoverImagePath(storedCover.get());
-                return BookMapper.toListResponse(books.saveAndFlush(book));
-            });
+            return transaction.execute(status -> saveBook(request, cover, storedCover));
         } catch (RuntimeException exception) {
-            if (storedCover.get() != null) {
-                try {
-                    covers.delete(storedCover.get());
-                } catch (IOException cleanupFailure) {
-                    exception.addSuppressed(cleanupFailure);
-                    log.error("Geri alınan kitap işleminin kapağı temizlenemedi: {}", storedCover.get(), cleanupFailure);
-                }
-            }
-            if (exception instanceof UncheckedIOException) {
-                log.error("Kapak kaydedilemedi; kitap işlemi geri alındı", exception);
-                throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Kapak kaydedilemedi. İşlem geri alındı.");
-            }
-            throw exception;
+            deleteCoverAfterFailure(storedCover.get(), exception);
+            throw translateCreationFailure(exception);
         }
+    }
+
+    private BookListResponse saveBook(BookCreateRequest request, ValidatedCover cover,
+                                      AtomicReference<String> storedCover) {
+        String title = request.title().strip();
+        rejectDuplicateTitle(title);
+
+        // Check both references before resolving either new relation.
+        Author selectedAuthor = findSelectedAuthor(request.authorId());
+        Category selectedCategory = findSelectedCategory(request.categoryId());
+        Author author = resolveAuthor(request, selectedAuthor);
+        Category category = resolveCategory(request, selectedCategory);
+
+        if (cover != null) {
+            storedCover.set(covers.store(cover));
+        }
+        Book book = buildBook(request, title, author, category, storedCover.get());
+        return BookMapper.toListResponse(books.saveAndFlush(book));
+    }
+
+    private void rejectDuplicateTitle(String title) {
+        if (books.existsByTitleIgnoreCaseAndDeletedFalse(title)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu başlıkta bir kitap zaten var.");
+        }
+    }
+
+    private Author findSelectedAuthor(Integer authorId) {
+        if (authorId == null) {
+            return null;
+        }
+        return authors.findById(authorId)
+                .filter(author -> author.isActive() && !author.isDeleted())
+                .orElseThrow(() -> invalidReference("authorId", "Seçilen yazar bulunamadı veya aktif değil."));
+    }
+
+    private Category findSelectedCategory(Integer categoryId) {
+        if (categoryId == null) {
+            return null;
+        }
+        return categories.findById(categoryId)
+                .filter(category -> category.isActive() && !category.isDeleted())
+                .orElseThrow(() -> invalidReference("categoryId", "Seçilen kategori bulunamadı veya aktif değil."));
+    }
+
+    private Author resolveAuthor(BookCreateRequest request, Author selectedAuthor) {
+        if (selectedAuthor != null) {
+            return selectedAuthor;
+        }
+        String firstName = request.newAuthorFirstName().strip();
+        String lastName = request.newAuthorLastName().strip();
+        return authors.findFirstByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndActiveTrueAndDeletedFalse(
+                firstName, lastName).orElseGet(() -> createAuthor(firstName, lastName));
+    }
+
+    private Author createAuthor(String firstName, String lastName) {
+        Author author = new Author();
+        author.setFirstName(firstName);
+        author.setLastName(lastName);
+        return authors.save(author);
+    }
+
+    private Category resolveCategory(BookCreateRequest request, Category selectedCategory) {
+        if (selectedCategory != null) {
+            return selectedCategory;
+        }
+        String name = request.newCategoryName().strip();
+        return categories.findFirstByNameIgnoreCaseAndActiveTrueAndDeletedFalse(name)
+                .orElseGet(() -> createCategory(name));
+    }
+
+    private Category createCategory(String name) {
+        Category category = new Category();
+        category.setName(name);
+        return categories.save(category);
+    }
+
+    private Book buildBook(BookCreateRequest request, String title, Author author,
+                           Category category, String coverPath) {
+        Book book = new Book();
+        book.setTitle(title);
+        book.setPublishYear(request.publishYear());
+        book.setDescription(request.description());
+        book.setAuthor(author);
+        book.setCategory(category);
+        book.setCoverImagePath(coverPath);
+        return book;
+    }
+
+    private void deleteCoverAfterFailure(String filename, RuntimeException originalFailure) {
+        if (filename == null) {
+            return;
+        }
+        try {
+            covers.delete(filename);
+        } catch (IOException cleanupFailure) {
+            originalFailure.addSuppressed(cleanupFailure);
+            log.error("Geri alınan kitap işleminin kapağı temizlenemedi: {}", filename, cleanupFailure);
+        }
+    }
+
+    private RuntimeException translateCreationFailure(RuntimeException exception) {
+        if (exception instanceof UncheckedIOException) {
+            log.error("Kapak kaydedilemedi; kitap işlemi geri alındı", exception);
+            return new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Kapak kaydedilemedi. İşlem geri alındı.");
+        }
+        return exception;
     }
 
     private ApiException invalidReference(String field, String message) {

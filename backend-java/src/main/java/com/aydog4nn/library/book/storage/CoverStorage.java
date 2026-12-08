@@ -30,74 +30,24 @@ public class CoverStorage {
     }
 
     public ValidatedCover validate(MultipartFile file) {
-        if (file == null) {
+        if (file == null || isUnselectedFile(file)) {
             return null;
         }
         if (file.isEmpty()) {
-            if (file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()) {
-                return null; // An unselected browser file input.
-            }
             throw invalid("Kapak dosyası boş olamaz.");
         }
-        if (file.getSize() > MAX_BYTES) {
-            throw invalid("Kapak dosyası en fazla 5 MiB olabilir.");
-        }
-        String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
-        int dot = filename.lastIndexOf('.');
-        String extension = dot < 0 ? "" : filename.substring(dot + 1).toLowerCase(Locale.ROOT);
-        if (!Set.of("jpg", "jpeg", "png", "gif").contains(extension)) {
-            throw invalid("JPG, JPEG, PNG veya GIF dosyası seçin.");
-        }
-        try (var input = file.getInputStream()) {
-            byte[] bytes = input.readNBytes(MAX_BYTES + 1);
-            if (bytes.length > MAX_BYTES) {
-                throw invalid("Kapak dosyası en fazla 5 MiB olabilir.");
-            }
-            try (ImageInputStream imageInput = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-                var readers = ImageIO.getImageReaders(imageInput);
-                if (!readers.hasNext()) {
-                    throw invalid("Dosya geçerli bir resim değil.");
-                }
-                ImageReader reader = readers.next();
-                try {
-                    reader.setInput(imageInput);
-                    String format = reader.getFormatName().toLowerCase(Locale.ROOT);
-                    String expected = extension.equals("jpg") ? "jpeg" : extension;
-                    if (!format.equals(expected)) {
-                        throw invalid("Dosyanın içeriği uzantısıyla eşleşmiyor.");
-                    }
-                    if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
-                        throw invalid("Resim en fazla 20 megapiksel olabilir.");
-                    }
-                    BufferedImage decoded = reader.read(0);
-                    if (decoded == null) {
-                        throw invalid("Resim okunamadı.");
-                    }
-                } finally {
-                    reader.dispose();
-                }
-            }
-            return new ValidatedCover(bytes, extension);
-        } catch (IOException exception) {
-            throw invalid("Kapak dosyası okunamadı.");
-        }
+        validateSize(file.getSize());
+        String extension = validateExtension(file.getOriginalFilename());
+        byte[] bytes = readBytes(file);
+        validateImage(bytes, extension);
+        return new ValidatedCover(bytes, extension);
     }
 
     public String store(ValidatedCover cover) {
         String filename = UUID.randomUUID() + "." + cover.extension;
-        Path destination = directory.resolve(filename);
         try {
             Files.createDirectories(directory);
-            try {
-                Files.write(destination, cover.bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-            } catch (IOException writeFailure) {
-                try {
-                    Files.deleteIfExists(destination);
-                } catch (IOException cleanupFailure) {
-                    writeFailure.addSuppressed(cleanupFailure);
-                }
-                throw writeFailure;
-            }
+            writeCover(directory.resolve(filename), cover.bytes);
             return filename;
         } catch (IOException exception) {
             throw new java.io.UncheckedIOException("Kapak dosyası kaydedilemedi.", exception);
@@ -110,6 +60,87 @@ public class CoverStorage {
             throw new IOException("Geçersiz dosya yolu.");
         }
         Files.deleteIfExists(target);
+    }
+
+    private boolean isUnselectedFile(MultipartFile file) {
+        return file.isEmpty()
+                && (file.getOriginalFilename() == null || file.getOriginalFilename().isBlank());
+    }
+
+    private void validateSize(long size) {
+        if (size > MAX_BYTES) {
+            throw invalid("Kapak dosyası en fazla 5 MiB olabilir.");
+        }
+    }
+
+    private String validateExtension(String originalFilename) {
+        String filename = originalFilename == null ? "" : originalFilename;
+        int dot = filename.lastIndexOf('.');
+        String extension = dot < 0 ? "" : filename.substring(dot + 1).toLowerCase(Locale.ROOT);
+        if (!Set.of("jpg", "jpeg", "png", "gif").contains(extension)) {
+            throw invalid("JPG, JPEG, PNG veya GIF dosyası seçin.");
+        }
+        return extension;
+    }
+
+    private byte[] readBytes(MultipartFile file) {
+        try (var input = file.getInputStream()) {
+            byte[] bytes = input.readNBytes(MAX_BYTES + 1);
+            validateSize(bytes.length);
+            return bytes;
+        } catch (IOException exception) {
+            throw invalid("Kapak dosyası okunamadı.");
+        }
+    }
+
+    private void validateImage(byte[] bytes, String extension) {
+        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                throw invalid("Dosya geçerli bir resim değil.");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input);
+                validateImageContent(reader, extension);
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException exception) {
+            throw invalid("Kapak dosyası okunamadı.");
+        }
+    }
+
+    private void validateImageContent(ImageReader reader, String extension) throws IOException {
+        String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+        String expected = extension.equals("jpg") ? "jpeg" : extension;
+        if (!format.equals(expected)) {
+            throw invalid("Dosyanın içeriği uzantısıyla eşleşmiyor.");
+        }
+        if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+            throw invalid("Resim en fazla 20 megapiksel olabilir.");
+        }
+        BufferedImage decoded = reader.read(0);
+        if (decoded == null) {
+            throw invalid("Resim okunamadı.");
+        }
+    }
+
+    private void writeCover(Path destination, byte[] bytes) throws IOException {
+        try {
+            Files.write(destination, bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        } catch (IOException writeFailure) {
+            deletePartialCover(destination, writeFailure);
+            throw writeFailure;
+        }
+    }
+
+    private void deletePartialCover(Path destination, IOException originalFailure) {
+        try {
+            Files.deleteIfExists(destination);
+        } catch (IOException cleanupFailure) {
+            originalFailure.addSuppressed(cleanupFailure);
+        }
     }
 
     private ApiException invalid(String message) {

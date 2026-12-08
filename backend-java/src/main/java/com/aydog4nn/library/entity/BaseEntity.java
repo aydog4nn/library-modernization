@@ -1,4 +1,4 @@
-package com.aydog4nn.library.domain.model;
+package com.aydog4nn.library.entity;
 
 import java.time.LocalDateTime;
 import jakarta.persistence.Column;

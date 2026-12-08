@@ -1,4 +1,4 @@
-package com.aydog4nn.library.book.dto;
+package com.aydog4nn.library.dto.book;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

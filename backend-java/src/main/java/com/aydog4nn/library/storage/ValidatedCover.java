@@ -1,4 +1,4 @@
-package com.aydog4nn.library.book.storage;
+package com.aydog4nn.library.storage;
 
 /** Constructed only after content and size checks. */
 public final class ValidatedCover {

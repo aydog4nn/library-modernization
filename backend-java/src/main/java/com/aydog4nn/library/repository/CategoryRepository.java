@@ -1,6 +1,6 @@
-package com.aydog4nn.library.book.repository;
+package com.aydog4nn.library.repository;
 
-import com.aydog4nn.library.domain.model.Category;
+import com.aydog4nn.library.entity.Category;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 

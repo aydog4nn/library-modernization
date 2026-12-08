@@ -1,4 +1,4 @@
-package com.aydog4nn.library.common;
+package com.aydog4nn.library.exception;
 
 import java.util.Map;
 import org.springframework.http.HttpStatus;

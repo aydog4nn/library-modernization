@@ -1,18 +1,20 @@
-package com.aydog4nn.library.book.service;
+package com.aydog4nn.library.service.impl;
 
-import com.aydog4nn.library.book.dto.BookCreateRequest;
-import com.aydog4nn.library.book.dto.BookListResponse;
-import com.aydog4nn.library.book.mapper.BookMapper;
-import com.aydog4nn.library.book.repository.AuthorRepository;
-import com.aydog4nn.library.book.repository.BookRepository;
-import com.aydog4nn.library.book.repository.CategoryRepository;
-import com.aydog4nn.library.book.storage.CoverStorage;
-import com.aydog4nn.library.book.storage.ValidatedCover;
-import com.aydog4nn.library.book.validation.BookCreateValidator;
-import com.aydog4nn.library.common.ApiException;
-import com.aydog4nn.library.domain.model.Author;
-import com.aydog4nn.library.domain.model.Book;
-import com.aydog4nn.library.domain.model.Category;
+import com.aydog4nn.library.service.BookCreateService;
+
+import com.aydog4nn.library.dto.book.BookCreateRequest;
+import com.aydog4nn.library.dto.book.BookListResponse;
+import com.aydog4nn.library.mapper.BookMapper;
+import com.aydog4nn.library.repository.AuthorRepository;
+import com.aydog4nn.library.repository.BookRepository;
+import com.aydog4nn.library.repository.CategoryRepository;
+import com.aydog4nn.library.storage.CoverStorage;
+import com.aydog4nn.library.storage.ValidatedCover;
+import com.aydog4nn.library.validation.BookCreateValidator;
+import com.aydog4nn.library.exception.ApiException;
+import com.aydog4nn.library.entity.Author;
+import com.aydog4nn.library.entity.Book;
+import com.aydog4nn.library.entity.Category;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Map;
@@ -27,8 +29,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
-public class BookCreateService {
-    private static final Logger log = LoggerFactory.getLogger(BookCreateService.class);
+public class BookCreateServiceImpl implements BookCreateService {
+    private static final Logger log = LoggerFactory.getLogger(BookCreateServiceImpl.class);
     private final BookCreateValidator validator;
     private final BookRepository books;
     private final AuthorRepository authors;
@@ -36,7 +38,7 @@ public class BookCreateService {
     private final CoverStorage covers;
     private final TransactionTemplate transaction;
 
-    public BookCreateService(BookCreateValidator validator, BookRepository books, AuthorRepository authors,
+    public BookCreateServiceImpl(BookCreateValidator validator, BookRepository books, AuthorRepository authors,
                              CategoryRepository categories, CoverStorage covers,
                              PlatformTransactionManager transactionManager) {
         this.validator = validator;
@@ -52,6 +54,7 @@ public class BookCreateService {
         this.transaction.setIsolationLevel(TransactionDefinition.ISOLATION_SERIALIZABLE);
     }
 
+    @Override
     public BookListResponse create(BookCreateRequest request, MultipartFile coverFile) {
         validator.validate(request);
         ValidatedCover cover = covers.validate(coverFile);

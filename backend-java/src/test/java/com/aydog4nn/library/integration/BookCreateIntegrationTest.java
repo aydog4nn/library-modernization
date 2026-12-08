@@ -1,15 +1,15 @@
-package com.aydog4nn.library.book;
+package com.aydog4nn.library.integration;
 
-import com.aydog4nn.library.book.dto.BookCreateRequest;
-import com.aydog4nn.library.book.repository.AuthorRepository;
-import com.aydog4nn.library.book.repository.BookRepository;
-import com.aydog4nn.library.book.repository.CategoryRepository;
-import com.aydog4nn.library.book.service.BookCreateService;
-import com.aydog4nn.library.book.storage.CoverStorage;
-import com.aydog4nn.library.common.ApiException;
-import com.aydog4nn.library.domain.model.Author;
-import com.aydog4nn.library.domain.model.Book;
-import com.aydog4nn.library.domain.model.Category;
+import com.aydog4nn.library.dto.book.BookCreateRequest;
+import com.aydog4nn.library.repository.AuthorRepository;
+import com.aydog4nn.library.repository.BookRepository;
+import com.aydog4nn.library.repository.CategoryRepository;
+import com.aydog4nn.library.service.BookCreateService;
+import com.aydog4nn.library.storage.CoverStorage;
+import com.aydog4nn.library.exception.ApiException;
+import com.aydog4nn.library.entity.Author;
+import com.aydog4nn.library.entity.Book;
+import com.aydog4nn.library.entity.Category;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

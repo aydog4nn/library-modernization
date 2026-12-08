@@ -1,6 +1,6 @@
 # Java backend
 
-Kitap ekleme akışı `POST /api/books` üzerinden çalışır. Listeleme, detay ve arayüz bağlantısı henüz tamamlanmadı.
+Kitap ekleme `POST /api/books`, listeleme/arama `GET /api/books` ve detay `GET /api/books/{id}` üzerinden sunulur. Arayüz bağlantısı henüz tamamlanmadı. Kontroller H2 test ortamında yapıldı; gerçek SQL Server doğrulaması bekliyor.
 
 ## Dosya yapısı
 
@@ -13,8 +13,10 @@ entity/                     JPA modelleri ve ilişkiler
 repository/                 Kitap, yazar ve kategori veritabanı erişimi
 service/
   BookCreateService         Servis sözleşmesi
+  BookQueryService          Listeleme ve detay sözleşmesi
   impl/
     BookCreateServiceImpl   İş akışı ve transaction yönetimi
+    BookQueryServiceImpl    Sayfalı sorgular ve detay akışı
 mapper/                     Entity → DTO dönüşümleri
 validation/                 Form ve alanlar arası kurallar
 storage/
@@ -52,6 +54,24 @@ mvn spring-boot:run
 ```
 
 Uygulama 8085 portunda açılır. Flyway şemayı oluşturur; Hibernate yalnızca doğrular (`ddl-auto=validate`).
+
+## Listeleme, arama ve detay
+
+```text
+GET /api/books
+GET /api/books?searchTerm=Kemal&categoryId=1&authorId=2&publishYear=1955&page=1&pageSize=12
+GET /api/books/42
+```
+
+Listeleme ve arama aynı endpoint'i kullanır. Sadece aktif ve silinmemiş kitaplar döner. Metin başlık, açıklama, yazar adı veya soyadında aranır; kategori, yazar ve yıl filtreleri buna AND ile eklenir. Baş/son boşlukları temizlenir; `%`, `_` ve `[` kullanıcı girdisinde wildcard değil, gerçek karakter kabul edilir. Türkçe harf eşleşmesi gerçek SQL Server collation ayarıyla ayrıca doğrulanmalı.
+
+Sayfa numarası 1'den başlar; varsayılan sayfa 1, boyut 12'dir. Boyut 1–100 arası olmalıdır. Kitaplar `id ASC` sırasıyla, sayfa sınırı veritabanı sorgusuna uygulanarak getirilir. Uygulama bütün eşleşmeleri belleğe alıp kesmez. Toplam sonuç sayısı için ayrıca count sorgusu gerekebilir; veritabanı eşleşmeleri bulmak için sayfa boyutundan fazla satır inceleyebilir. Aralık dışındaki pozitif sayfa boş liste döndürür, son sayfaya otomatik taşınmaz.
+
+Yanıt `items`, `page`, `pageSize`, `totalElements` ve `totalPages` alanlarını içerir. Hatalı sayfa/kimlik parametreleri `400` döner. Repository'de `Specification` ile koşullar birleştirilir; `EntityGraph` yalnızca to-one yazar/kategori ilişkilerini aynı içerik sorgusunda yükleyerek ek ilişki sorgularını önler.
+
+Detayda kitabın kimliği, aktifliği ve silinme durumu tek sorguda ilişkileriyle birlikte kontrol edilir. Uygun kayıt yoksa `404` döner; C#'taki HTML yönlendirmesinden farklı olarak bu bir JSON API kararıdır. Tam açıklama korunur. Aynı yazarın diğer aktif/silinmemiş kitapları `id ASC` sırasıyla en fazla dört kayıt olarak ayrı bir sorguda getirilir. Bu yardımcı sorguda veri erişim hatası olursa ana detay, boş `relatedBooks` listesiyle döner; hata loglanır. Ana kitap sorgusu hatası ise boş sonuç gibi gizlenmez.
+
+Kaynak C#'a göre bilinçli farklar: filtresiz listede de sayfalama, belirli sıralama, 100 kayıt üst sınırı, boşluk temizliği ve geçersiz parametrelerde kontrollü `400` yanıtı. Güncelleme/silme ve yazar/kategori ekranlarının Java karşılıkları bu değişikliğe dahil değildir.
 
 ## Kitap ekleme
 
@@ -91,5 +111,7 @@ mvn test
 ```
 
 Testler test profiliyle geçici H2 veritabanı ve geçici dosya klasörü kullanır. Geçersiz alanlar, ilişki seçimi, tekrar kitap, resim kontrolleri, başarılı HTTP istekleri, dosya yazma hatası, veritabanı hatası ve commit öncesi hata sonrası geri alma/temizleme doğrulanır.
+
+Sorgu testleri filtre birleşimlerini, sayfa sınırlarını, sıralamayı, literal aramayı, pasif/silinmiş kayıt görünürlüğünü, detay/ilişkili kitapları ve HTTP hata yanıtlarını kapsar. Hibernate istatistikleriyle 25 eşleşmeden yalnızca istenen beş Book nesnesinin yüklendiği ve içerik + count için iki SQL ifadesi çalıştığı doğrulanır. Detay ve dört ilişkili kitap için de iki ifade ve toplam beş Book yüklemesi kontrol edilir. Bunlar H2 test sonuçlarıdır; SQL Server performans ölçümü değildir.
 
 SQL Server bağlantısı, Flyway migration'ı, gerçek şema uyumluluğu ve eş zamanlı istekler henüz gerçek SQL Server'da doğrulanmadı. C# ile tam davranış karşılaştırması ve mevcut verilerin aktarılması ayrı işlerdir.

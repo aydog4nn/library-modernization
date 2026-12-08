@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.validation.BindException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import java.util.LinkedHashMap;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -36,11 +39,27 @@ public class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Kitap bilgilerini geçerli JSON olarak gönderin.");
     }
 
+    @ExceptionHandler(BindException.class)
+    ProblemDetail handleBinding(BindException exception) {
+        var errors = new LinkedHashMap<String, String>();
+        exception.getBindingResult().getFieldErrors().forEach(error ->
+                errors.put(error.getField(), "Geçerli bir değer girin."));
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "Arama parametrelerini kontrol edin.");
+        problem.setProperty("errors", errors);
+        return problem;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ProblemDetail handleTypeMismatch() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Kimlik ve sayfa alanları sayı olmalı.");
+    }
+
     @ExceptionHandler({DataAccessException.class, TransactionException.class})
     ProblemDetail handleDatabase(RuntimeException exception) {
-        log.error("Kitap kayıt işlemi tamamlanamadı", exception);
+        log.error("Veritabanı işlemi tamamlanamadı", exception);
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
-                "Kayıt işlemi tamamlanamadı. Lütfen tekrar deneyin.");
+                "İşlem tamamlanamadı. Lütfen tekrar deneyin.");
     }
 
     @ExceptionHandler(ConcurrencyFailureException.class)

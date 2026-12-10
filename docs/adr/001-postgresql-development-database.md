@@ -2,7 +2,7 @@
 
 Tarih: 2026-12-09  
 İlgili iş: [#4 — Veritabanı bağlantısını ve ilk şemayı hazırla](https://github.com/aydog4nn/library-modernization/issues/4)  
-Durum: Uygulandı (2026-12-10). Java tarafı PostgreSQL'e uyarlandı ve PostgreSQL 18.1 üzerinde çalıştırıldı; Türkçe büyük/küçük harf araması ve transaction davranışı açık konular.
+Durum: Uygulandı (2026-12-10). Java tarafı PostgreSQL'e uyarlandı ve PostgreSQL 18.1 üzerinde çalıştırıldı; Türkçe büyük/küçük harf araması collation'dan bağımsız harf katlamayla çözüldü; transaction davranışı açık konu.
 
 ## Neden bu kararı aldık?
 
@@ -46,7 +46,7 @@ Entity, DTO, controller ve servis katmanlarının görevleri korunacak. JPA/Hibe
 
 1–4. adımlar yapıldı; 5. adım kısmen yapıldı (sonuçlar: [yerel ortam notları](../local-postgresql.md#gerçek-postgresql-doğrulaması-2026-12-10)). Docker Desktop açılamadı; makinede zaten çalışan ARM64 PostgreSQL 18.1 bulunduğu için ikinci kurulum yerine mevcut Postgres.app sunucusu kullanıldı. Projeye özel boş veritabanı, kullanıcı ve UTF-8 bağlantısı kontrol edildi. [Yerel ortam notları](../local-postgresql.md).
 
-Java uygulaması PostgreSQL'e bağlandı: Flyway `V1` migration'ı uygulandı, Hibernate şema doğrulaması geçti, Türkçe ve uzun metin kayıt/okuma çalıştı. Türkçe `I/İ/ı/i` araması beklendiği gibi çalışmıyor; transaction ve eş zamanlılık gerçek veritabanında henüz test edilmedi.
+Java uygulaması PostgreSQL'e bağlandı: Flyway `V1` migration'ı uygulandı, Hibernate şema doğrulaması geçti, Türkçe ve uzun metin kayıt/okuma çalıştı. Türkçe `I/İ/ı/i` araması ilk denemede çalışmadı; arama `translate()` ile harf katlamaya geçirilerek düzeltildi ve PostgreSQL'de doğrulandı. Transaction ve eş zamanlılık gerçek veritabanında henüz test edilmedi.
 
 ## Değerlendirilen alternatif
 

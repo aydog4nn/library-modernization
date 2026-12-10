@@ -111,6 +111,24 @@ class BookQueryIntegrationTest {
     }
 
     @Test
+    void searchIgnoresTurkishDottedAndDotlessICase() {
+        Book ince = book("İnce Memed", author("Yaşar", "Kemal"), category, 1955, null);
+        Book isik = book("Işık Yolu", author, category, 2000, "ILIK BİR GECE");
+        Book cagri = book("ÇAĞRI", author, category, 2000, null);
+
+        for (String term : List.of("ince", "İNCE", "INCE", "ınce", "yaşar", "YAŞAR")) {
+            assertThat(service.search(search(term, null, null, null, 1, 12)).items())
+                    .as(term).extracting(item -> item.id()).containsExactly(ince.getId());
+        }
+        for (String term : List.of("ışık", "IŞIK", "işik", "ılık", "bir gece")) {
+            assertThat(service.search(search(term, null, null, null, 1, 12)).items())
+                    .as(term).extracting(item -> item.id()).containsExactly(isik.getId());
+        }
+        assertThat(service.search(search("çağrı", null, null, null, 1, 12)).items())
+                .extracting(item -> item.id()).containsExactly(cagri.getId());
+    }
+
+    @Test
     void treatsLikeWildcardsAsLiteralCharacters() {
         Book percent = book("100%", author, category, 2000, null);
         Book underscore = book("A_B", author, category, 2000, null);

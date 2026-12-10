@@ -58,7 +58,7 @@ PostgreSQL 18.1 üzerinde uygulama API'si ile elle denendi (otomatik test değil
 - 559 karakterlik Türkçe açıklama kesilmeden geri okundu.
 - İkinci kitapta `Roman` kategorisi yeniden kullanıldı (tek kategori kaydı); aynı başlıkla tekrar ekleme `409` döndü.
 
-**Bilinen sınırlama — Türkçe büyük/küçük harf araması:** Veritabanı `en_US.UTF-8` collation'ı ile, arama ise `lower()` ile çalışıyor. `ince` araması `İnce Memed`'i, `ÇALIKUŞU` araması `Çalıkuşu`'nu bulamıyor (`İ`→`i̇`, `I`→`i` dönüşümü). Kaynak SQL Server'ın collation'ına bağlı davranışla karşılaştırma #10'da yapılmalı; çözüm (ICU collation, normalize edilmiş arama kolonu vb.) ayrı iş olarak ele alınmalı.
+**Türkçe büyük/küçük harf araması (çözüldü, 2026-12-10):** Veritabanı `en_US.UTF-8` collation'ı ile çalıştığı için `lower()` tek başına Türkçe `I/İ/ı/i` kuralını uygulamıyordu; `ince` araması `İnce Memed`'i, `ÇALIKUŞU` araması `Çalıkuşu`'nu bulamıyordu. Arama artık hem aranan metinde hem kolonda `I`, `İ` ve `ı` harflerini `translate()` ile `i`'ye katlayıp sonra küçültüyor; böylece veritabanının collation ayarına bağlı değil. PostgreSQL 18.1'de `ince`, `İNCE`, `INCE`, `ınce` ve `ÇALIKUŞU` aramaları doğru kitabı buldu. Bedeli: `ı` ile `i` ayrılmadığı için `ılık` araması `ilik` geçen kayıtları da bulur. Kaynak SQL Server collation davranışıyla karşılaştırma #10'da yapılacak.
 
 Transaction/eş zamanlılık davranışı ve kilitlenme bu adımda PostgreSQL üzerinde test edilmedi.
 

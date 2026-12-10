@@ -3,6 +3,7 @@ package com.aydog4nn.library.repository.specification;
 import com.aydog4nn.library.dto.book.BookSearchRequest;
 import com.aydog4nn.library.entity.Book;
 import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
@@ -33,14 +34,33 @@ public final class BookSpecifications {
         };
     }
 
+    // Türkçe I/İ/ı/i harfleri karşılaştırmadan önce tek bir "i" harfine katlanır.
+    // Böylece arama veritabanının collation/locale ayarından bağımsız olur.
+    private static final String TURKISH_I_VARIANTS = "Iİı";
+    private static final String FOLDED_I = "iii";
+
     private static Predicate textMatches(Root<Book> root, CriteriaBuilder builder, String term) {
-        String pattern = "%" + escapeLike(term.toLowerCase(Locale.ROOT)) + "%";
+        String pattern = "%" + escapeLike(foldForSearch(term)) + "%";
         return builder.or(
-                builder.like(builder.lower(root.get("title")), pattern, '!'),
-                builder.like(builder.lower(root.get("description")), pattern, '!'),
-                builder.like(builder.lower(root.get("author").get("firstName")), pattern, '!'),
-                builder.like(builder.lower(root.get("author").get("lastName")), pattern, '!')
+                builder.like(foldedColumn(builder, root.get("title")), pattern, '!'),
+                builder.like(foldedColumn(builder, root.get("description")), pattern, '!'),
+                builder.like(foldedColumn(builder, root.get("author").get("firstName")), pattern, '!'),
+                builder.like(foldedColumn(builder, root.get("author").get("lastName")), pattern, '!')
         );
+    }
+
+    static String foldForSearch(String value) {
+        StringBuilder folded = new StringBuilder(value.length());
+        value.codePoints().forEach(codePoint -> {
+            int index = TURKISH_I_VARIANTS.indexOf(codePoint);
+            folded.appendCodePoint(index >= 0 ? FOLDED_I.charAt(index) : codePoint);
+        });
+        return folded.toString().toLowerCase(Locale.ROOT);
+    }
+
+    private static Expression<String> foldedColumn(CriteriaBuilder builder, Expression<String> column) {
+        return builder.lower(builder.function("translate", String.class, column,
+                builder.literal(TURKISH_I_VARIANTS), builder.literal(FOLDED_I)));
     }
 
     private static String escapeLike(String value) {

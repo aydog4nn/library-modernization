@@ -6,16 +6,14 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.Nationalized;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 @Entity
-@Table(name = "Categories")
+@Table(name = "categories")
 public class Category extends BaseEntity {
-    @Nationalized
-    @JdbcTypeCode(SqlTypes.NVARCHAR)
-    @Column(name = "Name", nullable = false, length = Integer.MAX_VALUE)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "name", nullable = false, length = Integer.MAX_VALUE)
     private String name;
     @OneToMany(mappedBy = "category")
     private List<Book> books = new ArrayList<>();

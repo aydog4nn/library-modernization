@@ -11,13 +11,13 @@ import jakarta.persistence.MappedSuperclass;
 public abstract class BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "Id")
+    @Column(name = "id")
     private Integer id;
-    @Column(name = "CreateDate", nullable = false)
+    @Column(name = "create_date", nullable = false)
     private LocalDateTime createDate = LocalDateTime.now();
-    @Column(name = "Active", nullable = false)
+    @Column(name = "active", nullable = false)
     private boolean active = true;
-    @Column(name = "Deleted", nullable = false)
+    @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
 
     public Integer getId() {

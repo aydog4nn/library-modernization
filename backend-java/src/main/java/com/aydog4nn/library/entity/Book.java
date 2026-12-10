@@ -6,32 +6,28 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.Nationalized;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 @Entity
-@Table(name = "Books")
+@Table(name = "books")
 public class Book extends BaseEntity {
-    @Nationalized
-    @JdbcTypeCode(SqlTypes.NVARCHAR)
-    @Column(name = "Title", nullable = false, length = Integer.MAX_VALUE)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "title", nullable = false, length = Integer.MAX_VALUE)
     private String title;
-    @Column(name = "PublishYear", nullable = false)
+    @Column(name = "publish_year", nullable = false)
     private int publishYear;
-    @Nationalized
-    @JdbcTypeCode(SqlTypes.NVARCHAR)
-    @Column(name = "Description", length = Integer.MAX_VALUE)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "description", length = Integer.MAX_VALUE)
     private String description;
-    @Nationalized
-    @JdbcTypeCode(SqlTypes.NVARCHAR)
-    @Column(name = "CoverImagePath", length = Integer.MAX_VALUE)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "cover_image_path", length = Integer.MAX_VALUE)
     private String coverImagePath;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "CategoryId", nullable = false)
+    @JoinColumn(name = "category_id", nullable = false)
     private Category category;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "AuthorId", nullable = false)
+    @JoinColumn(name = "author_id", nullable = false)
     private Author author;
 
     public String getTitle() {

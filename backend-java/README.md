@@ -1,6 +1,6 @@
 # Java backend
 
-Kitap ekleme `POST /api/books`, listeleme/arama `GET /api/books` ve detay `GET /api/books/{id}` üzerinden sunulur. Arayüz bağlantısı henüz tamamlanmadı. Kontroller H2 test ortamında yapıldı; gerçek SQL Server doğrulaması bekliyor.
+Kitap ekleme `POST /api/books`, listeleme/arama `GET /api/books`, detay `GET /api/books/{id}`, güncelleme `PUT /api/books/{id}` ve soft delete `DELETE /api/books/{id}` üzerinden sunulur. Java uygulaması PostgreSQL kullanır. Arayüz bağlantısı henüz tamamlanmadı.
 
 ## Dosya yapısı
 
@@ -14,9 +14,13 @@ repository/                 Kitap, yazar ve kategori veritabanı erişimi
 service/
   BookCreateService         Servis sözleşmesi
   BookQueryService          Listeleme ve detay sözleşmesi
+  BookUpdateService         Metin, ilişki ve kapak güncelleme sözleşmesi
+  BookDeleteService         Soft delete sözleşmesi
   impl/
     BookCreateServiceImpl   İş akışı ve transaction yönetimi
     BookQueryServiceImpl    Sayfalı sorgular ve detay akışı
+    BookUpdateServiceImpl   Transaction ve kapak değişimi
+    BookDeleteServiceImpl   Aktiflik/silinme durumu değişimi
 mapper/                     Entity → DTO dönüşümleri
 validation/                 Form ve alanlar arası kurallar
 storage/
@@ -32,20 +36,20 @@ Validator ve mapper gibi tek görevi olan yardımcı sınıflara ayrıca interfa
 
 ## Çalıştırma
 
-Java 21 veya üzeri ve Maven gerekir. Uygulama SQL Server kullanır; H2 yalnızca otomatik testlerin bağımlılığıdır.
+Java 21 veya üzeri ve Maven gerekir. Uygulama PostgreSQL kullanır; H2 yalnızca otomatik testlerin bağımlılığıdır.
 
-İlk deneme için SQL Server'da **ayrı, boş bir geliştirme veritabanı** hazırlayın. Kaynak C# veritabanını doğrudan kullanmayın: Flyway başlangıç migration'ı tablo oluşturur; mevcut EF migration geçmişini devralmaz ve veri aktarımı yapmaz.
+İlk deneme için PostgreSQL'de **ayrı, boş bir geliştirme veritabanı** hazırlayın. Flyway başlangıç migration'ı tablo oluşturur; kaynak C# uygulamasının SQL Server/EF migration geçmişini devralmaz ve veri aktarımı yapmaz. [Yerel ortam ve doğrulama notları](../docs/local-postgresql.md).
 
 Şu ortam değişkenlerini çalıştırma ortamında tanımlayın:
 
 | Değişken | İçerik |
 | --- | --- |
-| `DB_URL` | `jdbc:sqlserver://SUNUCU:1433;databaseName=LibraryModernization;encrypt=true` biçiminde bağlantı; sunucunun sertifikası güvenilir olmalı |
+| `DB_URL` | Yerel örnek: `jdbc:postgresql://127.0.0.1:5432/library_modernization` |
 | `DB_USERNAME` | Geliştirme veritabanı kullanıcısı |
 | `DB_PASSWORD` | Kullanıcının şifresi |
 | `LIBRARY_UPLOAD_DIRECTORY` | İsteğe bağlı kapak klasörü; varsayılan `./uploads` |
 
-Şifreleri Git'e eklemeyin. `.env` dosyası ignore edilir; uygulama bu dosyayı kendiliğinden yüklemez. Değişkenleri terminalden veya editörün çalıştırma ayarından sağlayın.
+Şifreleri Git'e eklemeyin. Uygulama `backend-java` klasöründen başlatıldığında Git dışındaki `.env` dosyasını `spring.config.import` üzerinden okur. Dosya isteğe bağlıdır; değerler terminalden veya editörün ortam değişkenlerinden de sağlanabilir. Başka klasörden başlatmak göreli dosya yolunu değiştirir.
 
 `backend-java` klasöründe:
 
@@ -71,7 +75,17 @@ Yanıt `items`, `page`, `pageSize`, `totalElements` ve `totalPages` alanlarını
 
 Detayda kitabın kimliği, aktifliği ve silinme durumu tek sorguda ilişkileriyle birlikte kontrol edilir. Uygun kayıt yoksa `404` döner; C#'taki HTML yönlendirmesinden farklı olarak bu bir JSON API kararıdır. Tam açıklama korunur. Aynı yazarın diğer aktif/silinmemiş kitapları `id ASC` sırasıyla en fazla dört kayıt olarak ayrı bir sorguda getirilir. Bu yardımcı sorguda veri erişim hatası olursa ana detay, boş `relatedBooks` listesiyle döner; hata loglanır. Ana kitap sorgusu hatası ise boş sonuç gibi gizlenmez.
 
-Kaynak C#'a göre bilinçli farklar: filtresiz listede de sayfalama, belirli sıralama, 100 kayıt üst sınırı, boşluk temizliği ve geçersiz parametrelerde kontrollü `400` yanıtı. Güncelleme/silme ve yazar/kategori ekranlarının Java karşılıkları bu değişikliğe dahil değildir.
+Kaynak C#'a göre bilinçli farklar: filtresiz listede de sayfalama, belirli sıralama, 100 kayıt üst sınırı, boşluk temizliği ve geçersiz parametrelerde kontrollü `400` yanıtı. Yazar/kategori yönetim endpoint'leri ve arayüz henüz tamamlanmadı.
+
+## Güncelleme ve soft delete
+
+`PUT /api/books/{id}` JSON veya multipart kabul eder. Güncellemede `title`, `publishYear`, `authorId` ve `categoryId` zorunlu; `description` isteğe bağlıdır. Alanlar kısmi güncelleme olarak yorumlanmaz: eksik zorunlu alan `400`, eksik/null açıklama mevcut açıklamanın temizlenmesi demektir.
+
+Multipart isteğinde `book` parçası `application/json`, isteğe bağlı `cover` parçası resim dosyasıdır. Kapak gönderilmezse mevcut dosya korunur. Başarılı güncelleme güncel kitap özetini `200` ile döndürür. Sistem alanları (`id`, `createDate`, `active`, `deleted`) istek DTO'sunda bulunmaz.
+
+`DELETE /api/books/{id}` fiziksel silme yapmaz: `deleted=true`, `active=false` olarak kaydeder ve `204` döndürür. Kitap liste/detaydan gizlenir; yazar, kategori ve kapak korunur. Olmayan, pasif veya zaten silinmiş kitapta `404`; pozitif olmayan kimlikte `400` döner.
+
+Kapak sırası, kaynakla farklar ve doğrulama sınırları: [güncelleme/soft delete notları](../docs/book-update-soft-delete.md).
 
 ## Kitap ekleme
 
@@ -101,7 +115,7 @@ Başarılı kayıt `201`, geçersiz alanlar `400`, tekrar kitap veya eş zamanl�
 - Başlık ve yeni adların baş/son boşlukları temizlenir. Silinmemiş aynı başlıklı kitap varsa istek reddedilir; karşılaştırma veritabanının metin kurallarına da bağlıdır.
 - Açıklama ve kapak isteğe bağlıdır. Kapak JPG/JPEG/PNG/GIF olmalı, 5 MiB ve 20 megapiksel sınırlarını aşmamalı. İçerik okunur ve uzantıyla karşılaştırılır. Piksel sınırı, kaynak projeye göre yeni bir kısıttır.
 - Alanlar ve dosya kayıt başlamadan doğrulanır. İlişki ve tekrar kontrolleri transaction içinde yapılır; kitap, yeni yazar ve yeni kategori birlikte kaydedilir veya geri alınır.
-- `TransactionTemplate`, commit aşamasındaki hatayı da dosya temizliğinin görebilmesi için kullanılır. Kayıt kontrolü ile ekleme arasındaki yarışları sınırlamak için `SERIALIZABLE` seçildi. SQL Server'da kilit beklemesi/deadlock maliyeti vardır; çakışmada istemcinin yeniden denemesi gerekebilir. Bu davranış gerçek SQL Server üzerinde henüz test edilmedi.
+- Ekleme ve güncellemede `TransactionTemplate`, commit aşamasındaki hatayı da dosya temizliğinin görebilmesi için kullanılır. Kontrol ve yazma arasındaki yarışları ele almak için `SERIALIZABLE` seçildi. PostgreSQL çakışan işlemlerden birini geri alabilir; istemci yeniden denemek zorunda kalabilir. Gerçek PostgreSQL üzerinde eş zamanlılık testi henüz yapılmadı.
 - Kayıt başarısız olduğunda o istekte yazılan kapak silinir. Dosya sistemi ve veritabanı ortak bir transaction değildir: ani süreç kapanması, belirsiz commit sonucu veya dosya silme hatası için mutlak atomiklik garantisi yoktur. Temizlik hatası loglanır; kalıcı dosya uzlaştırma mekanizması henüz yoktur.
 
 ## Kontroller
@@ -114,4 +128,6 @@ Testler test profiliyle geçici H2 veritabanı ve geçici dosya klasörü kullan
 
 Sorgu testleri filtre birleşimlerini, sayfa sınırlarını, sıralamayı, literal aramayı, pasif/silinmiş kayıt görünürlüğünü, detay/ilişkili kitapları ve HTTP hata yanıtlarını kapsar. Hibernate istatistikleriyle 25 eşleşmeden yalnızca istenen beş Book nesnesinin yüklendiği ve içerik + count için iki SQL ifadesi çalıştığı doğrulanır. Detay ve dört ilişkili kitap için de iki ifade ve toplam beş Book yüklemesi kontrol edilir. Bunlar H2 test sonuçlarıdır; SQL Server performans ölçümü değildir.
 
-SQL Server bağlantısı, Flyway migration'ı, gerçek şema uyumluluğu ve eş zamanlı istekler henüz gerçek SQL Server'da doğrulanmadı. C# ile tam davranış karşılaştırması ve mevcut verilerin aktarılması ayrı işlerdir.
+Güncelleme/soft delete ve kapak hata testleriyle H2 üzerinde toplam 48 test geçti (2026-12-11). Bu ortamda Mockito'nun otomatik agent bağlantısı engellendiği için test JVM'ine Mockito agent'ı başlangıçta açıkça verildi. Bu ek başlatma ayarı `pom.xml` içine henüz alınmadı.
+
+Gerçek PostgreSQL'de migration/şema doğrulaması, metin ve kapak güncellemesi ile soft delete ayrıca elle kontrol edildi. PostgreSQL'e özgü otomatik test ortamı, eş zamanlı istekler, C# ile tam davranış karşılaştırması ve mevcut verilerin aktarılması bekliyor.

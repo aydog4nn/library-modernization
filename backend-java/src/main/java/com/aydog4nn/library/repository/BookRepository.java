@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 public interface BookRepository extends JpaRepository<Book, Integer>, JpaSpecificationExecutor<Book> {
     boolean existsByTitleIgnoreCaseAndDeletedFalse(String title);
 
+    boolean existsByTitleIgnoreCaseAndDeletedFalseAndIdNot(String title, Integer id);
+
     @Override
     @EntityGraph(attributePaths = {"author", "category"})
     Page<Book> findAll(Specification<Book> specification, Pageable pageable);

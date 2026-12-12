@@ -48,6 +48,7 @@ Java 21 veya üzeri ve Maven gerekir. Uygulama PostgreSQL kullanır; H2 yalnızc
 | `DB_USERNAME` | Geliştirme veritabanı kullanıcısı |
 | `DB_PASSWORD` | Kullanıcının şifresi |
 | `LIBRARY_UPLOAD_DIRECTORY` | İsteğe bağlı kapak klasörü; varsayılan `./uploads` |
+| `LIBRARY_AUTHOR_PHOTO_DIRECTORY` | İsteğe bağlı yazar fotoğrafı klasörü; varsayılan kapak klasörünün altındaki `authors/` |
 
 Şifreleri Git'e eklemeyin. Uygulama `backend-java` klasöründen başlatıldığında Git dışındaki `.env` dosyasını `spring.config.import` üzerinden okur. Dosya isteğe bağlıdır; değerler terminalden veya editörün ortam değişkenlerinden de sağlanabilir. Başka klasörden başlatmak göreli dosya yolunu değiştirir.
 
@@ -75,7 +76,7 @@ Yanıt `items`, `page`, `pageSize`, `totalElements` ve `totalPages` alanlarını
 
 Detayda kitabın kimliği, aktifliği ve silinme durumu tek sorguda ilişkileriyle birlikte kontrol edilir. Uygun kayıt yoksa `404` döner; C#'taki HTML yönlendirmesinden farklı olarak bu bir JSON API kararıdır. Tam açıklama korunur. Aynı yazarın diğer aktif/silinmemiş kitapları `id ASC` sırasıyla en fazla dört kayıt olarak ayrı bir sorguda getirilir. Bu yardımcı sorguda veri erişim hatası olursa ana detay, boş `relatedBooks` listesiyle döner; hata loglanır. Ana kitap sorgusu hatası ise boş sonuç gibi gizlenmez.
 
-Kaynak C#'a göre bilinçli farklar: filtresiz listede de sayfalama, belirli sıralama, 100 kayıt üst sınırı, boşluk temizliği ve geçersiz parametrelerde kontrollü `400` yanıtı. Yazar/kategori yönetim endpoint'leri ve arayüz henüz tamamlanmadı.
+Kaynak C#'a göre bilinçli farklar: filtresiz listede de sayfalama, belirli sıralama, 100 kayıt üst sınırı, boşluk temizliği ve geçersiz parametrelerde kontrollü `400` yanıtı. Arayüz henüz tamamlanmadı.
 
 ## Güncelleme ve soft delete
 
@@ -104,7 +105,31 @@ Kapak olmadan `Content-Type: application/json` ile `/api/books` adresine:
 
 Mevcut kayıt seçilecekse yeni yazar alanları yerine `authorId`, yeni kategori adı yerine `categoryId` gönderilir. Aynı ilişki için iki seçenek birlikte kullanılamaz. Yeni adlar mevcut aktif kayıtlarla eşleşirse bu kayıtlar tekrar kullanılır.
 
-Kapak için `multipart/form-data` kullanılır: `book` parçası yukarıdaki JSON'u `application/json` olarak, isteğe bağlı `cover` parçası resim dosyasını taşır. Dönen `coverImagePath` saklanan dosyanın adıdır; dosya sunma endpoint'i henüz yoktur.
+Kapak için `multipart/form-data` kullanılır: `book` parçası yukarıdaki JSON'u `application/json` olarak, isteğe bağlı `cover` parçası resim dosyasını taşır. Dönen `coverImagePath` saklanan dosyanın adıdır; resim `GET /api/books/{id}/cover` üzerinden alınır.
+
+## Yazar ve kategori yönetimi
+
+| İşlem | Yazar | Kategori |
+| --- | --- | --- |
+| Liste/oluşturma | `GET/POST /api/authors` | `GET/POST /api/categories` |
+| Detay/güncelleme/silme | `GET/PUT/DELETE /api/authors/{id}` | `GET/PUT/DELETE /api/categories/{id}` |
+
+Kategori istek gövdesi `{"name":"Roman"}`. Yazar gövdesi `{"firstName":"Yaşar","lastName":"Kemal","biography":"..."}`. Yazar POST/PUT ayrıca multipart kabul eder: `author` parçası JSON, isteğe bağlı `photo` parçası resimdir. Fotoğraf doğrudan dosya yolu gönderilerek değiştirilemez.
+
+Listeler kitap sayısını SQL'de hesaplayan özetlerdir; liste endpoint'leri henüz sayfalı değildir. Detaydaki `books` alanı sayfalıdır: `?page=1&pageSize=12`, en fazla 100. Görünür kitabı olan yazar/kategori silinemez (`409`); izin verilen silme soft delete'tir. Ayrıntılı kurallar ve kaynak farkları: [kategori](../docs/category-management.md), [yazar](../docs/author-management.md).
+
+## Kapak ve fotoğraf okuma
+
+```text
+GET /api/books/{id}/cover
+GET /api/authors/{id}/photo
+```
+
+Bu adresler JSON yerine `image/png`, `image/jpeg` veya `image/gif` yanıtı verir; `<img src="/api/books/42/cover">` gibi kullanılabilir. DTO'daki dosya adı yerine kimlikli URL kullanılır.
+
+Yalnızca aktif/silinmemiş kaydın DB'deki dosyası okunur. Kayıt/resim yoksa `404`; pozitif olmayan kimlikte `400`. Klasör dışına çıkan adlar, mutlak yollar, son dosya bileşenindeki symlink'ler, boş ve 5 MiB'tan büyük dosyalar reddedilir. Okuma sınırlı byte dizisine yapılır; her istek en fazla 5 MiB resim verisi taşıdığı için eş zamanlı istek sayısı arttığında bellek maliyeti de artar. MIME türü yüklemede doğrulanan dosyanın uzantısından belirlenir.
+
+Yanıt `nosniff` ve `Cache-Control: no-store` kullanır. Cache kapalı olduğu için her istekte görünürlük yeniden sorgulanır; bunun DB/disk maliyeti vardır. Daha önce indirilmiş dosyayı geri alma garantisi vermez. Kullanıcı/rol kontrolü henüz yoktur; kayıt görünürlüğü kontrolü yetkilendirme yerine geçmez.
 
 Başarılı kayıt `201`, geçersiz alanlar `400`, tekrar kitap veya eş zamanlı işlem çakışması `409` döndürür. Alan hataları yanıtın `errors` bölümündedir. Dosya boyutu sınırı multipart katmanında aşılırsa `413` dönebilir.
 
@@ -128,6 +153,17 @@ Testler test profiliyle geçici H2 veritabanı ve geçici dosya klasörü kullan
 
 Sorgu testleri filtre birleşimlerini, sayfa sınırlarını, sıralamayı, literal aramayı, pasif/silinmiş kayıt görünürlüğünü, detay/ilişkili kitapları ve HTTP hata yanıtlarını kapsar. Hibernate istatistikleriyle 25 eşleşmeden yalnızca istenen beş Book nesnesinin yüklendiği ve içerik + count için iki SQL ifadesi çalıştığı doğrulanır. Detay ve dört ilişkili kitap için de iki ifade ve toplam beş Book yüklemesi kontrol edilir. Bunlar H2 test sonuçlarıdır; SQL Server performans ölçümü değildir.
 
-Güncelleme/soft delete ve kapak hata testleriyle H2 üzerinde toplam 48 test geçti (2026-12-11). Bu ortamda Mockito'nun otomatik agent bağlantısı engellendiği için test JVM'ine Mockito agent'ı başlangıçta açıkça verildi. Bu ek başlatma ayarı `pom.xml` içine henüz alınmadı.
+Yazar/kategori, fotoğraf ve resim okuma testleriyle H2 + geçici dosya ortamında toplam 96 test geçti (2026-12-12). Mockito agent'ı test JVM'ine başlangıçta yüklenir; `pom.xml` içindeki dependency/surefire ayarları JAR yolunu çözerek bunu sağlar. Kullanıcı özel bir `-DargLine` veya bilgisayara özel JAR yolu vermek zorunda değildir. Bu ayar yalnızca test çalıştırmasına aittir; uygulama paketine test agent'ı eklenmez.
 
-Gerçek PostgreSQL'de migration/şema doğrulaması, metin ve kapak güncellemesi ile soft delete ayrıca elle kontrol edildi. PostgreSQL'e özgü otomatik test ortamı, eş zamanlı istekler, C# ile tam davranış karşılaştırması ve mevcut verilerin aktarılması bekliyor.
+Test ve paketlemeyi birlikte çalıştırmak için `backend-java` içinde `mvn clean verify` kullanılır. İlk çalıştırma Maven bağımlılıkları için ağ erişimi gerektirebilir.
+
+## Kodu okuma sırası
+
+Tek bir istek seçerek ilerleyin; bütün dosyaları aynı anda okumak gerekmez:
+
+1. `POST /api/authors`: [AuthorController](src/main/java/com/aydog4nn/library/controller/AuthorController.java), sonra [AuthorServiceImpl](src/main/java/com/aydog4nn/library/service/impl/AuthorServiceImpl.java). İstek, alan doğrulama ve aynı yazarı yeniden kullanma akışını takip edin.
+2. Fotoğraflı `PUT`: Aynı serviste yeni dosya, DB commit ve eski dosya temizliği sırasına bakın. [AuthorPhotoStorage](src/main/java/com/aydog4nn/library/storage/AuthorPhotoStorage.java) ortak resim saklamayı kullanır.
+3. `GET /api/authors/{id}/photo`: [MediaController](src/main/java/com/aydog4nn/library/controller/MediaController.java) → [MediaQueryServiceImpl](src/main/java/com/aydog4nn/library/service/impl/MediaQueryServiceImpl.java) → [FileSystemCoverStorage](src/main/java/com/aydog4nn/library/storage/FileSystemCoverStorage.java). Kayıt görünürlüğü ve güvenli dosya okuma farklı katmanlardadır.
+4. Son olarak ilgili [entegrasyon testlerine](src/test/java/com/aydog4nn/library/integration) bakın; beklenen davranış ve hata sınırları test isimlerinde yer alır.
+
+Gerçek PostgreSQL'de migration/şema doğrulaması, kitap/yazar/kategori yönetimi ve fotoğraf değiştirme ayrıca elle kontrol edildi. Son temiz `mvn clean verify` çalıştırmasında 96 test ve JAR paketleme birlikte geçti; oluşan JAR PostgreSQL'e bağlanarak kapak/fotoğraf byte içeriğini, başlıkları, değişim sonrası yeni resmi ve soft delete sonrası `404` davranışını doğruladı. Test bilgileri ve fotoğraflar JAR'a gömülmedi. Önceki repo `target` klasöründeki takılmanın kesin nedeni belirlenmedi; temiz geçici kaynak kopyasında paketleme doğrulandı. PostgreSQL'e özgü otomatik test ortamı, eş zamanlı istekler, C# ile tam davranış karşılaştırması ve mevcut verilerin aktarılması bekliyor.

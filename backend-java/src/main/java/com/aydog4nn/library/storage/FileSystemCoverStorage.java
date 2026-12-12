@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.LinkOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 import java.util.Map;
@@ -63,6 +64,33 @@ public class FileSystemCoverStorage implements CoverStorage {
             throw new IOException("Geçersiz dosya yolu.");
         }
         Files.deleteIfExists(target);
+    }
+
+    @Override
+    public StoredImage read(String filename) {
+        if (filename == null || !filename.matches("(?i)[a-z0-9_-]+\\.(png|jpe?g|gif)")) {
+            throw imageNotFound();
+        }
+        Path target = directory.resolve(filename).normalize();
+        if (!target.getParent().equals(directory) || !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            throw imageNotFound();
+        }
+        // Son bileşende symlink takip edilmez; okuma boyutu da sınırlandırılır.
+        try (var input = Files.newInputStream(target, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
+            byte[] bytes = input.readNBytes(MAX_BYTES + 1);
+            if (bytes.length == 0 || bytes.length > MAX_BYTES) {
+                throw imageNotFound();
+            }
+            String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+            String type = extension.equals("jpg") ? "jpeg" : extension;
+            return new StoredImage(bytes, "image/" + type);
+        } catch (IOException failure) {
+            throw imageNotFound();
+        }
+    }
+
+    private ApiException imageNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "Resim bulunamadı.");
     }
 
     private boolean isUnselectedFile(MultipartFile file) {

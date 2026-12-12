@@ -7,4 +7,5 @@ public interface CoverStorage {
     ValidatedCover validate(MultipartFile file);
     String store(ValidatedCover cover);
     void delete(String filename) throws IOException;
+    StoredImage read(String filename);
 }

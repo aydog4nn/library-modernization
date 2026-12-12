@@ -119,7 +119,7 @@ public class BookCreateServiceImpl implements BookCreateService {
         }
         String firstName = request.newAuthorFirstName().strip();
         String lastName = request.newAuthorLastName().strip();
-        return authors.findFirstByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndActiveTrueAndDeletedFalse(
+        return authors.findFirstVisibleByName(
                 firstName, lastName).orElseGet(() -> createAuthor(firstName, lastName));
     }
 
@@ -135,7 +135,7 @@ public class BookCreateServiceImpl implements BookCreateService {
             return selectedCategory;
         }
         String name = request.newCategoryName().strip();
-        return categories.findFirstByNameIgnoreCaseAndActiveTrueAndDeletedFalse(name)
+        return categories.findFirstVisibleByName(name)
                 .orElseGet(() -> createCategory(name));
     }
 

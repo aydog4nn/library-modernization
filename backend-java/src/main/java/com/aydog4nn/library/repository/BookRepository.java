@@ -9,11 +9,23 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 
 public interface BookRepository extends JpaRepository<Book, Integer>, JpaSpecificationExecutor<Book> {
     boolean existsByTitleIgnoreCaseAndDeletedFalse(String title);
 
     boolean existsByTitleIgnoreCaseAndDeletedFalseAndIdNot(String title, Integer id);
+
+    boolean existsByCategoryIdAndActiveTrueAndDeletedFalse(Integer categoryId);
+
+    long countByCategoryIdAndActiveTrueAndDeletedFalse(Integer categoryId);
+
+    boolean existsByAuthorIdAndActiveTrueAndDeletedFalse(Integer authorId);
+
+    long countByAuthorIdAndActiveTrueAndDeletedFalse(Integer authorId);
+
+    @Query("select b.coverImagePath from Book b where b.id = :id and b.active = true and b.deleted = false")
+    Optional<String> findVisibleCoverPathById(Integer id);
 
     @Override
     @EntityGraph(attributePaths = {"author", "category"})

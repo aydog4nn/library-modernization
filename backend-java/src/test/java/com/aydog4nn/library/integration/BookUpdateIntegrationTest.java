@@ -56,6 +56,8 @@ class BookUpdateIntegrationTest {
 
     @Test
     void updatesFieldsAndRelationsWithoutReplacingIdentityOrCover() throws Exception {
+        // Compare the persisted timestamp with itself after update, not the pre-rounding Java value.
+        var persistedCreateDate = books.findById(book.getId()).orElseThrow().getCreateDate();
         Author replacementAuthor = author("Sabahattin", "Ali");
         Category replacementCategory = category("Öykü");
         Map<String, Object> payload = payload("  Yeni başlık  ");
@@ -70,7 +72,7 @@ class BookUpdateIntegrationTest {
         assertThat(stored.getDescription()).isEqualTo("Yeni açıklama");
         assertThat(stored.getAuthor().getId()).isEqualTo(replacementAuthor.getId());
         assertThat(stored.getCategory().getId()).isEqualTo(replacementCategory.getId());
-        assertThat(stored.getCreateDate()).isEqualTo(book.getCreateDate());
+        assertThat(stored.getCreateDate()).isEqualTo(persistedCreateDate);
         assertThat(stored.getCoverImagePath()).isEqualTo("existing-cover.png");
         assertThat(stored.isActive()).isTrue();
         assertThat(stored.isDeleted()).isFalse();

@@ -1,6 +1,7 @@
 package com.aydog4nn.library.repository;
 
 import com.aydog4nn.library.entity.Book;
+import com.aydog4nn.library.repository.specification.BookSpecifications;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -12,9 +13,15 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
 public interface BookRepository extends JpaRepository<Book, Integer>, JpaSpecificationExecutor<Book> {
-    boolean existsByTitleIgnoreCaseAndDeletedFalse(String title);
+    // Same explicit Turkish-I rule as author/category names; independent of the JVM default locale.
+    default boolean existsByTitleIgnoreCaseAndDeletedFalse(String title) {
+        return exists(BookSpecifications.nonDeletedWithTitle(title));
+    }
 
-    boolean existsByTitleIgnoreCaseAndDeletedFalseAndIdNot(String title, Integer id);
+    default boolean existsByTitleIgnoreCaseAndDeletedFalseAndIdNot(String title, Integer id) {
+        return exists(BookSpecifications.nonDeletedWithTitle(title).and(
+                (root, query, builder) -> builder.notEqual(root.get("id"), id)));
+    }
 
     boolean existsByCategoryIdAndActiveTrueAndDeletedFalse(Integer categoryId);
 

@@ -155,6 +155,17 @@ class BookCreateIntegrationTest {
     }
 
     @Test
+    void rejectsTurkishIVariantsRegardlessOfJvmLocale() {
+        service.create(request("Kitap"), null);
+        for (String variant : new String[] {"KİTAP", "KITAP", "kıtap", "kitap"}) {
+            assertThatThrownBy(() -> service.create(request(variant), null))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            failure -> assertThat(failure.getStatus().value()).isEqualTo(409));
+        }
+        assertCounts(1, 1, 1);
+    }
+
+    @Test
     void softDeletedTitleCanBeUsedAgain() {
         var first = service.create(request("Kitap"), null);
         Book deleted = books.findById(first.id()).orElseThrow();

@@ -2,9 +2,11 @@
 
 Tarih: 13 Aralık 2026. İlgili işler: #3, #9, #10, #11.
 
-**Kanıt ayrımı:** C# sütunu kaynak kodun statik incelemesidir; kaynak uygulama çalıştırılmadı.
-Java sütunu uygulanan davranış ve test kanıtını gösterir. Bu tablo, çalışan iki sistem arasında tam
-karşılaştırma yapıldığı iddiası taşımaz. Bu nedenle #10'un karşılıklı runtime kontrolü açık kalır.
+**Kanıt ayrımı:** Aşağıdaki geniş matris kaynak kod incelemesi ile Java uygulama/test kararlarını açıklar.
+Ek olarak kaynak C# + SQL Server ve Java + PostgreSQL GitHub Linux x64 ortamında çalıştırıldı:
+**13/13 ortak senaryo grubu geçti.** Hangi maddelerin runtime kanıtı olduğu ve bilinçli farklar
+[runtime kanıtında](runtime-comparison-evidence.md) ayrı gösterilir. Bu sonlu küme bütün tablonun
+her varyasyonu için tam eşdeğerlik iddiası değildir.
 
 | Senaryo | Kaynak C# kodundan beklenen | Java sonucu / kanıt | Değişiklik |
 | --- | --- | --- | --- |
@@ -14,7 +16,7 @@ karşılaştırma yapıldığı iddiası taşımaz. Bu nedenle #10'un karşılı
 | Yayın yılı takvimi | Kaynak DateTime.Now / sunucu takvimi | Ayarlanabilir Clock; varsayılan Europe/Istanbul | İş takvimi açık ve test edilebilir |
 | Metin arama | Başlık, açıklama, yazar adı/soyadı; ToLower | Aynı alanlar; trim ve I/İ/ı/i katlama | Collation birebir eşdeğer değil |
 | Aramada özel karakter | Kaynak veri sağlayıcısının davranışı | LIKE kaçışları testte kontrol ediliyor | Açık davranış |
-| Detay | Görünür kitap ve aynı yazarın en fazla 4 kitabı | EntityGraph, ayrı sınırlı ilişkili kitap sorgusu | Sorgu biçimi değişti |
+| Detay | Görünür kitap; controller en fazla 4 ilişkili kitap hesaplar ancak Razor view bunları göstermez | EntityGraph, sınırlı ilişkili kitap sorgusu ve API/arayüzde sunum | Sorgu ve sunum farkı açık |
 | Tekrar kitap başlığı | Silinmemiş kitapta büyük/küçük harf kontrolü | 409; kendi kaydını güncellerken hariç tutma | HTTP hatası açık |
 | Eksik/geçersiz ilişki | Controller/servis yollarında kontroller | Validator ve aktif/silinmemiş ilişki denetimi, 400 | Sunucuda toplandı |
 | Yeni ilişkiyle kitap | Controller ilişkileri ayrı servislerle hazırlıyor | Yeni ilişkiler ve kitap tek DB transaction'ında | Yarım kayıt riski azaltıldı |
@@ -74,7 +76,7 @@ yazar/kategori güncelleme, HTML ekranları ve soft delete sonrası görünürl�
 
 Kontrol paylaşılan **geliştirme** veritabanında yalnızca kendisinin oluşturduğu rastgele adlandırılmış
 kayıtları kullandı; sonunda bu kayıtlar soft delete edildi. SQL Server verisi aktarılmadı.
-PostgreSQL'e özgü concurrency/izolasyon ve migration'ı sıfır DB'ye tekrar uygulama testi bu çalışmanın kanıtı değil.
+Bu ilk smoke kontrolü concurrency kanıtı değildir. Sonradan #6 kapsamında sıfır PostgreSQL DB + Flyway ve çakışan HTTP kayıt testleri ayrıca geçti: `postgresql-concurrency.md`.
 
 ### Tarayıcı ve erişilebilirlik kontrolü
 
@@ -98,8 +100,8 @@ skip link, hata özeti ve disabled/busy durumları var. Bu bir WCAG sertifikasyo
 
 ### Açık kalanlar
 
-- Çalışan C# + SQL Server ile karşılaştırma ve mevcut verilerin taşınması.
-- PostgreSQL'de paralel istek/serialization failure senaryoları ve yük testi.
+- Mevcut SQL Server verilerinin PostgreSQL'e taşınması ve kimlik/ilişki koruma.
+- Kitap ekleme dışındaki PostgreSQL yarışları ve yük testi.
 - Kullanıcı kimliği, roller, yetkilendirme ve üretim güvenliği/dağıtımı.
 - Dosya/DB uzlaştırma, kalıcı dosya temizliği ve geri alma arayüzü.
 - Büyük yazar/kategori listelerinin sayfalaması ve aramalı seçim.

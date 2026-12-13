@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{library/fragments :: head(${book.title})}"></head>
+  <body>
+    <header th:replace="~{library/fragments :: header}"></header>
+    <main id="main" class="container detail-page">
+      <a class="back-link" th:href="@{/books}">← Kataloğa dön</a>
+      <section class="book-detail">
+        <div class="detail-art tone-0">
+          <img
+            th:if="${book.coverImagePath != null}"
+            th:src="@{/api/books/{id}/cover(id=${book.id})}"
+            th:alt="${book.title + ' kitap kapağı'}"
+          />
+          <div th:unless="${book.coverImagePath != null}" class="paper-book">
+            <small
+              th:text="${book.author.firstName + ' ' + book.author.lastName}"
+            ></small
+            ><span th:text="${book.title}"></span><i aria-hidden="true">✳</i
+            ><small>KÜTÜPHANE KOLEKSİYONU</small>
+          </div>
+        </div>
+        <div class="detail-copy">
+          <a
+            class="eyebrow"
+            th:href="@{/categories/{id}(id=${book.category.id})}"
+            th:text="${book.category.name}"
+          ></a>
+          <h1 th:text="${book.title}"></h1>
+          <a
+            class="detail-author"
+            th:href="@{/authors/{id}(id=${book.author.id})}"
+            th:text="${book.author.firstName + ' ' + book.author.lastName}"
+          ></a>
+          <dl class="facts">
+            <div>
+              <dt>Yayın yılı</dt>
+              <dd th:text="${book.publishYear}"></dd>
+            </div>
+            <div>
+              <dt>Kategori</dt>
+              <dd th:text="${book.category.name}"></dd>
+            </div>
+          </dl>
+          <h2>Kitap hakkında</h2>
+          <p
+            class="description"
+            th:if="${book.description != null and !#strings.isEmpty(book.description)}"
+            th:text="${book.description}"
+          ></p>
+          <p
+            class="muted"
+            th:unless="${book.description != null and !#strings.isEmpty(book.description)}"
+          >
+            Bu kitap için henüz açıklama eklenmemiş.
+          </p>
+        </div>
+      </section>
+      <section class="related" th:unless="${book.relatedBooks.isEmpty()}">
+        <div class="section-heading">
+          <h2>Aynı yazarın rafından</h2>
+          <a class="text-link" th:href="@{/authors/{id}(id=${book.author.id})}"
+            >Yazarı keşfet ↗</a
+          >
+        </div>
+        <div class="related-list">
+          <a
+            th:each="item : ${book.relatedBooks}"
+            th:href="@{/books/{id}(id=${item.id})}"
+            ><span th:text="${item.title}"></span
+            ><small th:text="${item.publishYear}"></small
+            ><span aria-hidden="true">↗</span></a
+          >
+        </div>
+      </section>
+      <section
+        th:replace="~{library/fragments :: management('books', ${book.id}, @{/books/{id}/edit(id=${book.id})}, @{/books}, ${book.title})}"
+      ></section>
+    </main>
+    <footer th:replace="~{library/fragments :: footer}"></footer>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{library/fragments :: head('Bir sorun oluştu')}"></head>
+  <body>
+    <header th:replace="~{library/fragments :: header}"></header>
+    <main id="main" class="container error-page">
+      <span class="eyebrow" th:text="${'HATA / ' + status}"></span>
+      <h1>Bu sayfada<br />bir duraksama.</h1>
+      <p th:text="${message}"></p>
+      <a class="button" th:href="@{/books}">Kataloğa dön ↗</a>
+    </main>
+    <footer th:replace="~{library/fragments :: footer}"></footer>
+  </body>
+</html>

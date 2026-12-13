@@ -31,12 +31,12 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ProblemDetail handleSize() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, "Kapak dosyası en fazla 5 MiB olabilir.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, "Yüklenen dosya en fazla 5 MiB, toplam istek en fazla 6 MiB olabilir.");
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestPartException.class})
     ProblemDetail handleInvalidBody() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Kitap bilgilerini geçerli JSON olarak gönderin.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "İşlem bilgilerini geçerli JSON olarak gönderin.");
     }
 
     @ExceptionHandler(BindException.class)

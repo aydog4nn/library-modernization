@@ -33,7 +33,7 @@ Yazma işlemleri `SERIALIZABLE`, okuma işlemleri read-only transaction kullanı
 
 Klasör `library.author-photo-directory` ile ayarlanır; `LIBRARY_AUTHOR_PHOTO_DIRECTORY` verilmezse `${library.upload-directory}/authors` kullanılır. Kapak ve fotoğraf dosyaları ayrı dizinlerde tutulur. DTO'daki `photoPath` dosya adıdır; HTTP üzerinden `GET /api/authors/{id}/photo` kullanılır. Kitap kapağı karşılığı `GET /api/books/{id}/cover` adresidir.
 
-Resim okuması `MediaQueryService` üzerinden görünür kaydın yalnızca dosya yolunu sorgular; entity veya ilişkili kitaplar yüklenmez. Dosya adı/klasör sınırı, symlink ve boyut kontrolleri ortak saklama uygulamasında yapılır. `no-store` ile tarayıcı cache'i kullanılmaz; görünürlük her istekte yeniden kontrol edilir. Kullanıcı/rol yetkilendirmesi ayrıca ele alınmalıdır.
+Resim okuması `MediaQueryService` üzerinden görünür kaydın yalnızca dosya yolunu sorgular; entity veya ilişkili kitaplar yüklenmez. Dosya adı/klasör sınırı, symlink ve boyut kontrolleri ortak saklama uygulamasında yapılır. `no-cache, private` ve içerik ETag'i kullanılır. Görünürlük her istekte yeniden kontrol edilir; aynı içerikte 304 gövde indirmesini azaltır. Kullanıcı/rol yetkilendirmesi ayrıca ele alınmalıdır.
 
 ```text
 Yeni fotoğrafı doğrula → transaction içinde kaydet ve yazarı güncelle → DB commit
@@ -55,8 +55,14 @@ Yalnızca deneme için açılan yazar 8, kategori 8 ve kitap 26 kullanıldı; ko
 
 Resim okuma için eklenen 10 H2/geçici dosya testiyle toplam test sayısı 96 oldu. MIME ve cache başlıkları, dosya içeriği, eksik/pasif/silinmiş kayıt, klasör dışına çıkma, mutlak yol, symlink, boş/büyük dosya ve hatalı kimlikler kontrol edildi. İki resim isteği için iki scalar SQL sorgusu ve sıfır entity yüklemesi doğrulandı.
 
-Son temiz kaynak kopyasında `mvn clean verify` 96 test ve Spring Boot JAR paketlemesiyle geçti. Mockito'nun Java agent kurulumu `pom.xml` içine alındı; özel `-DargLine` gerekmiyor. Yaklaşım [Mockito'nun açık agent kurulumu](https://github.com/mockito/mockito/blob/main/mockito-core/src/main/java/org/mockito/Mockito.java) yönergesine dayanıyor; dependency plugin JAR yolunu çözüyor, Surefire agent'ı test JVM'ine ekliyor. Çalışan uygulamaya test agent'ı eklenmiyor.
+12 Aralık tarihli temiz kaynak kopyasında `mvn clean verify` 96 test ve Spring Boot JAR paketlemesiyle geçti. Mockito'nun Java agent kurulumu `pom.xml` içine alındı; özel `-DargLine` gerekmiyor. Yaklaşım [Mockito'nun açık agent kurulumu](https://github.com/mockito/mockito/blob/main/mockito-core/src/main/java/org/mockito/Mockito.java) yönergesine dayanıyor; dependency plugin JAR yolunu çözüyor, Surefire agent'ı test JVM'ine ekliyor. Çalışan uygulamaya test agent'ı eklenmiyor.
 
 Bu son JAR PostgreSQL ile tekrar çalıştırıldı: kapak ve fotoğraf GET yanıtlarının byte içeriği, `image/png`, `nosniff`, `no-store`, resim değişiminden sonra yeni byte içeriğinin gelmesi ve soft delete sonrasında iki resim endpoint'inin `404` vermesi doğrulandı. Yalnızca yeni deneme yazarı 9, kategorisi 9 ve kitabı 27 kullanıldı; sonunda üçü de soft delete ile gizlendi ve geçici uygulama kapatıldı. Bu manuel uçtan uca kontroldür; kalıcı otomatik PostgreSQL testi değildir.
 
 Hata testleri yapay commit öncesi hataları kullanır; her gerçek ağ/commit arızasını temsil etmez. PostgreSQL'de eş zamanlılık, gerçek DB commit/ağ arızaları ve kaynak C# ile canlı karşılaştırma bekliyor.
+
+
+13 Aralık inceleme güncellemesi: fotoğraf diske kendi DB transaction'ı başlamadan yazılır; transaction içinde
+yazar tekrar kontrol edilir. Aynı yazarı eş zamanlı oluşturma dalında kullanılmayan hazırlanmış fotoğraf temizlenir.
+Hata mesajları `ImagePurpose.AUTHOR_PHOTO` ile üretilir. Eski 96-test/no-store kayıtları önceki doğrulamanın tarihsel sonucudur;
+güncel doğrulama ve cache davranışı [karşılaştırma belgesinde](behavior-comparison.md#dogrulama).

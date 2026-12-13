@@ -78,6 +78,15 @@ class BookUpdateIntegrationTest {
     }
 
     @Test
+    void preservesLongLegacyDescriptionWithoutInventingAServerLimit() throws Exception {
+        var input = payload("Uzun açıklama");
+        String description = "Türkçe açıklama. ".repeat(200);
+        input.put("description", description);
+        update(book.getId().toString(), input, 200);
+        assertThat(books.findById(book.getId()).orElseThrow().getDescription()).isEqualTo(description);
+    }
+
+    @Test
     void keepsOwnTitleAndAllowsClearingDescription() throws Exception {
         Map<String, Object> payload = payload(book.getTitle());
         payload.put("description", null);

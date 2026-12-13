@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{library/fragments :: head(${category.name})}"></head>
+  <body>
+    <header th:replace="~{library/fragments :: header}"></header>
+    <main id="main" class="container directory">
+      <a class="back-link" th:href="@{/categories}">← Kategorilere dön</a
+      ><span class="eyebrow">BU RAFTA NELER VAR?</span>
+      <div class="section-heading">
+        <h1 th:text="${category.name}"></h1>
+        <span class="count" th:text="${books.totalElements + ' kitap'}"></span>
+      </div>
+      <div th:replace="~{library/fragments :: bookGrid(${books})}"></div>
+      <nav th:replace="~{library/fragments :: pagination(${books})}"></nav>
+      <section
+        th:replace="~{library/fragments :: management('categories', ${category.id}, @{/categories/{id}/edit(id=${category.id})}, @{/categories}, ${category.name})}"
+      ></section>
+    </main>
+    <footer th:replace="~{library/fragments :: footer}"></footer>
+  </body>
+</html>

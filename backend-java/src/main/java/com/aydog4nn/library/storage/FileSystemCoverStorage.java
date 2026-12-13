@@ -16,6 +16,7 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,9 +26,16 @@ public class FileSystemCoverStorage implements CoverStorage {
     private static final int MAX_BYTES = 5 * 1024 * 1024;
     private static final long MAX_PIXELS = 20_000_000;
     private final Path directory;
+    private final ImagePurpose purpose;
 
+    @Autowired
     public FileSystemCoverStorage(@Value("${library.upload-directory}") String directory) {
+        this(directory, ImagePurpose.COVER);
+    }
+
+    FileSystemCoverStorage(String directory, ImagePurpose purpose) {
         this.directory = Path.of(directory).toAbsolutePath().normalize();
+        this.purpose = purpose;
     }
 
     @Override
@@ -36,7 +44,7 @@ public class FileSystemCoverStorage implements CoverStorage {
             return null;
         }
         if (file.isEmpty()) {
-            throw invalid("Kapak dosyası boş olamaz.");
+            throw invalid(purpose.label + " boş olamaz.");
         }
         validateSize(file.getSize());
         String extension = validateExtension(file.getOriginalFilename());
@@ -100,7 +108,7 @@ public class FileSystemCoverStorage implements CoverStorage {
 
     private void validateSize(long size) {
         if (size > MAX_BYTES) {
-            throw invalid("Kapak dosyası en fazla 5 MiB olabilir.");
+            throw invalid(purpose.label + " en fazla 5 MiB olabilir.");
         }
     }
 
@@ -120,7 +128,7 @@ public class FileSystemCoverStorage implements CoverStorage {
             validateSize(bytes.length);
             return bytes;
         } catch (IOException exception) {
-            throw invalid("Kapak dosyası okunamadı.");
+            throw invalid(purpose.label + " okunamadı.");
         }
     }
 
@@ -138,7 +146,7 @@ public class FileSystemCoverStorage implements CoverStorage {
                 reader.dispose();
             }
         } catch (IOException exception) {
-            throw invalid("Kapak dosyası okunamadı.");
+            throw invalid(purpose.label + " okunamadı.");
         }
     }
 
@@ -175,6 +183,6 @@ public class FileSystemCoverStorage implements CoverStorage {
     }
 
     private ApiException invalid(String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, "Kapak dosyasını kontrol edin.", Map.of("cover", message));
+        return new ApiException(HttpStatus.BAD_REQUEST, purpose.summary, Map.of(purpose.field, message));
     }
 }

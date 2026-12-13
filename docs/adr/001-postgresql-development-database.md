@@ -4,6 +4,14 @@ Tarih: 2026-12-09
 İlgili iş: [#4 — Veritabanı bağlantısını ve ilk şemayı hazırla](https://github.com/aydog4nn/library-modernization/issues/4)  
 Durum: Uygulandı (2026-12-10). Java tarafı PostgreSQL'e uyarlandı ve PostgreSQL 18.1 üzerinde çalıştırıldı; Türkçe büyük/küçük harf araması collation'dan bağımsız harf katlamayla çözüldü; transaction davranışı açık konu.
 
+## Sonraki doğrulama — 13 Aralık 2026
+
+Aşağıdaki karar geçmişi 9–10 Aralık ortamını anlatır. Sonraki çalışmada gerçek PostgreSQL kitap ekleme
+yarışı beş çiftle geçti; kaynak C# + SQL Server 2022 ve Java + PostgreSQL, Linux x64 ortamında 13 senaryo
+grubuyla karşılaştırıldı. Yerel PostgreSQL seçimi korundu; gerçek veri aktarımı yapılmadı.
+Diğer yazma yarışları/yük testi açık. [Birleşik rapor](../../README.md),
+[runtime kanıtı](../runtime-comparison-evidence.md), [yarış kanıtı](../postgresql-concurrency.md).
+
 ## Neden bu kararı aldık?
 
 Kaynak C# uygulaması SQL Server kullanıyor. Başlangıçta Java uygulamasında da SQL Server ile devam etmeyi seçtik; JDBC bağımlılığı, bağlantı ayarları ve ilk Flyway migration'ı buna göre yazıldı. Gerçek SQL Server üzerinde henüz çalıştırılmadı.

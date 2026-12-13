@@ -2,6 +2,8 @@
 
 13 Aralık 2026 · Library Modernization · Yerel değerlendirme sürümü
 
+Güncel birleşik teslim raporu: [ana README](../README.md). Bu dosya mimari açıklamanın ayrıntılı karşılığıdır.
+
 ## Amaç ve kapsam
 
 Bu çalışmada, [snurdal/LibraryManagement](https://github.com/snurdal/LibraryManagement) projesinin
@@ -33,8 +35,9 @@ kalıcılık katmanını içeriyor. `IUnitOfWork` birden çok repository işlemi
 Controller'lar formu alıyor, servisleri çağırıyor ve Razor ekranına model veriyor.
 Dosya yüklemesinin bir kısmı controller içinde yürütülüyor.
 
-Bu yapı koddan incelendi. Kaynak uygulama, bu Mac ortamında .NET 8 ve SQL Server ile çalıştırılmadı.
-Kaynak koddan beklenen davranış ile çalıştırılarak kanıtlanan sonuç birbirinden ayrılmalı.
+Bu yapı önce koddan incelendi, ardından kaynak C# uygulaması değiştirilmeden Linux x64 CI ortamında
+.NET 8 + SQL Server 2022 ile çalıştırıldı. Ortak 13 senaryo grubunun sonucu
+[runtime kanıtında](runtime-comparison-evidence.md); bu, bütün kaynak davranışlarının test edildiği anlamına gelmez.
 
 ## Hedef mimari
 
@@ -135,8 +138,9 @@ için kullanılıyor. Eski görsel ancak DB commit'inden sonra siliniyor. Dosya 
 bir parçası değil: ani süreç kapanmasında yetim dosya veya belirsiz sonuç mümkün. Kalıcı uzlaştırma işi yok.
 
 `SERIALIZABLE`, kontrol ve yazma arasındaki yarışları ele almak için seçildi. Bedeli eş zamanlı isteklerde
-çakışma/geri alma ve yeniden deneme ihtiyacı. Gerçek PostgreSQL üzerinde çoklu eş zamanlı istek testi
-bu teslimde yapılmadı; bu nedenle bu konuda üretim garantisi vermiyorum.
+çakışma/geri alma ve yeniden deneme ihtiyacı. Gerçek PostgreSQL üzerinde beş çakışan kitap ekleme
+çifti ve ardından beş tekrar isteği geçti; fiziksel kayıtlar ve dosyalar kontrol edildi.
+Bu sonuç diğer yazma yarışları veya yük kapasitesi için üretim garantisi değildir.
 
 ## Sorgu ve performans
 

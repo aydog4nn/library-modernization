@@ -19,8 +19,7 @@ import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -64,21 +63,23 @@ public class AuthorServiceImpl implements AuthorService {
     public AuthorCreateResult create(AuthorWriteRequest request, MultipartFile photoFile) {
         AuthorWriteRequest normalized = validate(request);
         ValidatedCover photo = photos.validate(photoFile);
-        AtomicReference<String> storedPhoto = new AtomicReference<>();
-        return commitPhotoChange(storedPhoto, () -> createAuthor(normalized, photo, storedPhoto));
-    }
-
-    private PhotoChange<AuthorCreateResult> createAuthor(AuthorWriteRequest normalized,
-                                                        ValidatedCover photo, AtomicReference<String> storedPhoto) {
         var existing = authors.findFirstVisibleByName(normalized.firstName(), normalized.lastName());
         if (existing.isPresent()) {
-            return new PhotoChange<>(new AuthorCreateResult(toResponse(existing.get()), false), null);
+            return new AuthorCreateResult(toResponse(existing.get()), false);
+        }
+        return commitPhotoChange(photo, preparedPhoto -> createAuthor(normalized, preparedPhoto));
+    }
+
+    private PhotoChange<AuthorCreateResult> createAuthor(AuthorWriteRequest normalized, String preparedPhoto) {
+        var existing = authors.findFirstVisibleByName(normalized.firstName(), normalized.lastName());
+        if (existing.isPresent()) {
+            return new PhotoChange<>(new AuthorCreateResult(toResponse(existing.get()), false), null, false);
         }
         Author author = new Author();
         applyChanges(author, normalized);
-        replacePhoto(author, photo, storedPhoto);
+        replacePhoto(author, preparedPhoto);
         Author saved = authors.saveAndFlush(author);
-        return new PhotoChange<>(new AuthorCreateResult(toResponse(saved), true), null);
+        return new PhotoChange<>(new AuthorCreateResult(toResponse(saved), true), null, preparedPhoto != null);
     }
 
     @Override
@@ -105,35 +106,37 @@ public class AuthorServiceImpl implements AuthorService {
     public AuthorResponse update(Integer id, AuthorWriteRequest request, MultipartFile photoFile) {
         AuthorWriteRequest normalized = validate(request);
         ValidatedCover photo = photos.validate(photoFile);
-        AtomicReference<String> storedPhoto = new AtomicReference<>();
-        return commitPhotoChange(storedPhoto, () -> updateAuthor(id, normalized, photo, storedPhoto));
+        findVisibleAuthor(id);
+        return commitPhotoChange(photo, preparedPhoto -> updateAuthor(id, normalized, preparedPhoto));
     }
 
-    private PhotoChange<AuthorResponse> updateAuthor(Integer id, AuthorWriteRequest normalized,
-                                                    ValidatedCover photo, AtomicReference<String> storedPhoto) {
+    private PhotoChange<AuthorResponse> updateAuthor(Integer id, AuthorWriteRequest normalized, String preparedPhoto) {
         Author author = findVisibleAuthor(id);
         // Kaynak uygulama güncellemede aynı ad-soyadı engellemez; kişi adı benzersiz kimlik değildir.
         applyChanges(author, normalized);
-        String previousPhoto = replacePhoto(author, photo, storedPhoto);
-        return new PhotoChange<>(toResponse(author), previousPhoto);
+        String previousPhoto = replacePhoto(author, preparedPhoto);
+        return new PhotoChange<>(toResponse(author), previousPhoto, preparedPhoto != null);
     }
 
-    private String replacePhoto(Author author, ValidatedCover photo, AtomicReference<String> storedPhoto) {
-        if (photo == null) {
+    private String replacePhoto(Author author, String preparedPhoto) {
+        if (preparedPhoto == null) {
             return null;
         }
         String previousPhoto = author.getPhotoPath();
-        storedPhoto.set(photos.store(photo));
-        author.setPhotoPath(storedPhoto.get());
+        author.setPhotoPath(preparedPhoto);
         return previousPhoto;
     }
 
-    private <T> T commitPhotoChange(AtomicReference<String> storedPhoto, Supplier<PhotoChange<T>> action) {
+    private <T> T commitPhotoChange(ValidatedCover photo, Function<String, PhotoChange<T>> action) {
+        String storedPhoto = null;
         PhotoChange<T> result;
         try {
-            result = Objects.requireNonNull(transaction.execute(status -> action.get()));
+            // Dosya yazımı DB transaction'ını ve bağlantısını meşgul etmez.
+            storedPhoto = photo == null ? null : photos.store(photo);
+            String preparedPhoto = storedPhoto;
+            result = Objects.requireNonNull(transaction.execute(status -> action.apply(preparedPhoto)));
         } catch (RuntimeException failure) {
-            cleanPhoto(storedPhoto.get(), failure);
+            cleanPhoto(storedPhoto, failure);
             if (failure instanceof UncheckedIOException) {
                 log.error("Yazar fotoğrafı kaydedilemedi; işlem geri alındı", failure);
                 throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
@@ -141,6 +144,8 @@ public class AuthorServiceImpl implements AuthorService {
             }
             throw failure;
         }
+        // Ön kontrolden sonra başka bir istek aynı yazarı oluşturmuşsa hazırlanan dosya kullanılmaz.
+        if (!result.photoUsed()) cleanPhoto(storedPhoto, null);
         cleanPhoto(result.previousPhoto(), null);
         return result.response();
     }
@@ -159,7 +164,7 @@ public class AuthorServiceImpl implements AuthorService {
         }
     }
 
-    private record PhotoChange<T>(T response, String previousPhoto) { }
+    private record PhotoChange<T>(T response, String previousPhoto, boolean photoUsed) { }
 
     @Override
     @Transactional(isolation = Isolation.SERIALIZABLE)

@@ -3,6 +3,9 @@ package com.aydog4nn.library.controller;
 import com.aydog4nn.library.service.MediaQueryService;
 import com.aydog4nn.library.storage.StoredImage;
 import org.springframework.http.CacheControl;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,10 +32,19 @@ public class MediaController {
         return imageResponse(service.authorPhoto(id));
     }
 
+    private String contentTag(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException failure) {
+            throw new IllegalStateException("SHA-256 algoritması kullanılamıyor", failure);
+        }
+    }
+
     private ResponseEntity<byte[]> imageResponse(StoredImage image) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(image.mediaType()))
                 .contentLength(image.content().length)
-                .cacheControl(CacheControl.noStore())
+                .cacheControl(CacheControl.noCache().cachePrivate())
+                .eTag(contentTag(image.content()))
                 .header("X-Content-Type-Options", "nosniff")
                 .body(image.content());
     }

@@ -62,3 +62,9 @@ Kapak testlerinde başarılı değişim ve commit sonrası eski dosya silme sır
 Gerçek PostgreSQL'de ayrıca HTTP üzerinden metin güncelleme, tekrar başlık, geçersiz ilişki ve soft delete doğrulandı. Kapaklı kontrol ayrı geçici upload klasöründe yürütülür; deneme kaydı kontrol sonunda soft delete ile gizlenir. Kullanıcıya ait eski kayıtlara dokunulmaz.
 
 PostgreSQL eş zamanlılık/commit arızası testleri, kaynak C# uygulamasını çalıştırarak birebir karşılaştırma ve dosyaları HTTP ile sunan endpoint bu çalışmada tamamlanmadı. Otomatik testler PostgreSQL migration'ını çalıştırmaz.
+
+
+13 Aralık inceleme güncellemesi: yeni kapak kendi DB transaction'ı dışında hazırlanır. Ön kontrolden sonra
+iş kuralları transaction içinde tekrar kontrol edilir; commit başarısızsa yeni dosya temizliği korunur.
+Yayın yılı üst sınırı artık yapılandırılmış Clock üzerinden gelir. Kaynak servisten farklı olarak Java,
+pasif kitapların hem güncellenmesini hem kaldırılmasını engeller; görünür kayıtlarla tutarlı yönetim için bilinçli tercihtir.

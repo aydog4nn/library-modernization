@@ -97,7 +97,7 @@ class MediaIntegrationTest {
         stats.clear();
         mvc.perform(get("/api/books/{id}/cover", book.getId())).andExpect(status().isOk())
                 .andExpect(content().contentType("image/png")).andExpect(content().bytes(image("png")))
-                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("Cache-Control", "no-cache, private"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));
         mvc.perform(get("/api/authors/{id}/photo", author.getId())).andExpect(status().isOk())
                 .andExpect(content().contentType("image/png")).andExpect(content().bytes(image("png")));
@@ -117,6 +117,25 @@ class MediaIntegrationTest {
                     .andExpect(content().contentType(extension.equals("gif") ? "image/gif" : "image/jpeg"))
                     .andExpect(content().bytes(bytes));
         }
+    }
+
+    @Test
+    void conditionalImageRequestReturns304ButDeletedImageStillReturns404() throws Exception {
+        var response = mvc.perform(get("/api/books/{id}/cover", book.getId()))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String etag = response.getHeader("ETag");
+        assertThat(etag).isNotBlank();
+        mvc.perform(get("/api/books/{id}/cover", book.getId()).header("If-None-Match", etag))
+                .andExpect(status().isNotModified()).andExpect(content().string(""));
+        var changedImage = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(3, 3, BufferedImage.TYPE_INT_RGB), "png", changedImage);
+        Files.write(COVERS.resolve("cover.png"), changedImage.toByteArray());
+        mvc.perform(get("/api/books/{id}/cover", book.getId()).header("If-None-Match", etag))
+                .andExpect(status().isOk()).andExpect(header().string("ETag", org.hamcrest.Matchers.not(etag)));
+        book.setDeleted(true);
+        books.saveAndFlush(book);
+        mvc.perform(get("/api/books/{id}/cover", book.getId()).header("If-None-Match", etag))
+                .andExpect(status().isNotFound());
     }
 
     @Test

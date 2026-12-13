@@ -18,7 +18,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -60,13 +59,18 @@ public class BookUpdateServiceImpl implements BookUpdateService {
     public BookListResponse update(Integer id, BookUpdateRequest request, MultipartFile coverFile) {
         validator.validate(request);
         ValidatedCover cover = covers.validate(coverFile);
-        AtomicReference<String> storedCover = new AtomicReference<>();
+        // Ön kontrol gereksiz dosya yazımını azaltır; transaction içinde kurallar tekrar doğrulanır.
+        validateReferencesAndTitle(id, request);
+        String storedCover = null;
         UpdateResult result;
         try {
+            // Disk I/O kendi DB transaction'ımız başlamadan tamamlanır.
+            storedCover = cover == null ? null : covers.store(cover);
+            String preparedCover = storedCover;
             result = Objects.requireNonNull(transaction.execute(status ->
-                    updateInTransaction(id, request, cover, storedCover)));
+                    updateInTransaction(id, request, preparedCover)));
         } catch (RuntimeException failure) {
-            deleteNewCoverAfterFailure(storedCover.get(), failure);
+            deleteNewCoverAfterFailure(storedCover, failure);
             throw translateUpdateFailure(failure);
         }
         // Eski kapak yalnızca veritabanı commit'i başarıyla tamamlandıktan sonra temizlenir.
@@ -74,25 +78,30 @@ public class BookUpdateServiceImpl implements BookUpdateService {
         return result.book();
     }
 
-    private UpdateResult updateInTransaction(Integer id, BookUpdateRequest request,
-                                             ValidatedCover cover, AtomicReference<String> storedCover) {
+    private void validateReferencesAndTitle(Integer id, BookUpdateRequest request) {
+        findEditableBook(id);
+        rejectDuplicateTitle(request.title().strip(), id);
+        findSelectedAuthor(request.authorId());
+        findSelectedCategory(request.categoryId());
+    }
+
+    private UpdateResult updateInTransaction(Integer id, BookUpdateRequest request, String preparedCover) {
         Book book = findEditableBook(id);
         String title = request.title().strip();
         rejectDuplicateTitle(title, id);
         Author author = findSelectedAuthor(request.authorId());
         Category category = findSelectedCategory(request.categoryId());
         applyChanges(book, request, title, author, category);
-        String previousCover = replaceCover(book, cover, storedCover);
+        String previousCover = replaceCover(book, preparedCover);
         return new UpdateResult(BookMapper.toListResponse(book), previousCover);
     }
 
-    private String replaceCover(Book book, ValidatedCover cover, AtomicReference<String> storedCover) {
-        if (cover == null) {
+    private String replaceCover(Book book, String preparedCover) {
+        if (preparedCover == null) {
             return null;
         }
         String previousCover = book.getCoverImagePath();
-        storedCover.set(covers.store(cover));
-        book.setCoverImagePath(storedCover.get());
+        book.setCoverImagePath(preparedCover);
         return previousCover;
     }
 

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{library/fragments :: head('Kitap ekle')}"></head>
+  <body>
+    <header th:replace="~{library/fragments :: header}"></header>
+    <main id="main" class="container form-page">
+      <a class="back-link" th:href="@{/books}">← Listeye dön</a
+      ><span class="eyebrow">KOLEKSİYON YÖNETİMİ</span>
+      <h1 th:text="${book == null ? 'Kitap ekle' : 'Kitap düzenle'}">
+        Kitap ekle
+      </h1>
+      <p class="muted">
+        Zorunlu alanlar * ile işaretlidir. Kaydettiğiniz bilgiler doğrudan
+        kütüphaneye eklenir.
+      </p>
+      <noscript
+        ><p class="notice">
+          Bu formu kaydetmek için tarayıcınızda JavaScript etkin olmalı.
+        </p></noscript
+      >
+      <form
+        class="editor-form"
+        data-library-form
+        data-entity="book"
+        th:attr="data-endpoint=${book == null ? '/api/books' : '/api/books/' + book.id},data-method=${book == null ? 'POST' : 'PUT'}"
+      >
+        <div
+          class="form-status"
+          data-form-status
+          role="alert"
+          tabindex="-1"
+          hidden
+        ></div>
+        <div class="form-field">
+          <label for="title">Kitap adı *</label
+          ><input
+            id="title"
+            name="title"
+            type="text"
+            required
+            th:value="${book != null ? book.title : ''}"
+            aria-describedby="title-error"
+          /><span
+            id="title-error"
+            class="field-error"
+            data-error-for="title"
+          ></span>
+        </div>
+        <div class="form-field">
+          <label for="publishYear">Yayın yılı *</label
+          ><input
+            id="publishYear"
+            name="publishYear"
+            type="number"
+            required
+            min="1800"
+            th:max="${currentYear}"
+            th:value="${book != null ? book.publishYear : ''}"
+            aria-describedby="publishYear-error"
+          /><span
+            id="publishYear-error"
+            class="field-error"
+            data-error-for="publishYear"
+          ></span>
+        </div>
+        <fieldset class="full relation-field" data-relation="author">
+          <legend>Yazar *</legend>
+          <div class="choice-row" th:if="${book == null}">
+            <label
+              ><input
+                type="radio"
+                name="authorMode"
+                value="existing"
+                th:checked="${!authors.isEmpty()}"
+              />
+              Mevcut yazarı seç</label
+            ><label
+              ><input
+                type="radio"
+                name="authorMode"
+                value="new"
+                th:checked="${authors.isEmpty()}"
+              />
+              Yeni yazar ekle</label
+            >
+          </div>
+          <div data-mode="existing">
+            <label for="authorId">Yazar seçimi</label
+            ><select
+              id="authorId"
+              name="authorId"
+              required
+              aria-describedby="authorId-error"
+            >
+              <option value="">Yazar seçin</option>
+              <option
+                th:each="item : ${authors}"
+                th:value="${item.id}"
+                th:text="${item.firstName + ' ' + item.lastName}"
+                th:selected="${book != null and book.author.id == item.id}"
+              ></option></select
+            ><span
+              id="authorId-error"
+              class="field-error"
+              data-error-for="authorId"
+            ></span>
+          </div>
+          <div data-mode="new" th:if="${book == null}" class="form-grid">
+            <div class="form-field">
+              <label for="newAuthorFirstName">Yazar adı *</label
+              ><input
+                id="newAuthorFirstName"
+                name="newAuthorFirstName"
+                type="text"
+                required
+                aria-describedby="newAuthorFirstName-error"
+              /><span
+                id="newAuthorFirstName-error"
+                class="field-error"
+                data-error-for="newAuthorFirstName"
+              ></span>
+            </div>
+            <div class="form-field">
+              <label for="newAuthorLastName">Yazar soyadı *</label
+              ><input
+                id="newAuthorLastName"
+                name="newAuthorLastName"
+                type="text"
+                required
+                aria-describedby="newAuthorLastName-error"
+              /><span
+                id="newAuthorLastName-error"
+                class="field-error"
+                data-error-for="newAuthorLastName"
+              ></span>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset class="full relation-field" data-relation="category">
+          <legend>Kategori *</legend>
+          <div class="choice-row" th:if="${book == null}">
+            <label
+              ><input
+                type="radio"
+                name="categoryMode"
+                value="existing"
+                th:checked="${!categories.isEmpty()}"
+              />
+              Mevcut kategoriyi seç</label
+            ><label
+              ><input
+                type="radio"
+                name="categoryMode"
+                value="new"
+                th:checked="${categories.isEmpty()}"
+              />
+              Yeni kategori ekle</label
+            >
+          </div>
+          <div data-mode="existing">
+            <label for="categoryId">Kategori seçimi</label
+            ><select
+              id="categoryId"
+              name="categoryId"
+              required
+              aria-describedby="categoryId-error"
+            >
+              <option value="">Kategori seçin</option>
+              <option
+                th:each="item : ${categories}"
+                th:value="${item.id}"
+                th:text="${item.name}"
+                th:selected="${book != null and book.category.id == item.id}"
+              ></option></select
+            ><span
+              id="categoryId-error"
+              class="field-error"
+              data-error-for="categoryId"
+            ></span>
+          </div>
+          <div data-mode="new" th:if="${book == null}">
+            <div class="form-field">
+              <label for="newCategoryName">Kategori adı *</label
+              ><input
+                id="newCategoryName"
+                name="newCategoryName"
+                type="text"
+                required
+                aria-describedby="newCategoryName-error"
+              /><span
+                id="newCategoryName-error"
+                class="field-error"
+                data-error-for="newCategoryName"
+              ></span>
+            </div>
+          </div>
+        </fieldset>
+        <div class="form-field full">
+          <label for="description">Kitap hakkında</label
+          ><textarea
+            id="description"
+            name="description"
+            rows="6"
+            th:text="${book != null ? book.description : ''}"
+            aria-describedby="description-error"
+          ></textarea
+          ><span
+            id="description-error"
+            class="field-error"
+            data-error-for="description"
+          ></span>
+        </div>
+        <div class="form-field full">
+          <label for="cover">Kitap kapağı</label
+          ><input
+            id="cover"
+            name="cover"
+            type="file"
+            accept="image/png,image/jpeg,image/gif"
+            aria-describedby="cover-help cover-error"
+          /><small id="cover-help"
+            >JPG, PNG veya GIF · En fazla 5 MiB / 20 megapiksel. Yeni dosya
+            seçmezseniz mevcut kapak korunur.</small
+          ><span
+            id="cover-error"
+            class="field-error"
+            data-error-for="cover"
+          ></span
+          ><img
+            class="current-image"
+            th:if="${book != null and book.coverImagePath != null}"
+            th:src="@{/api/books/{id}/cover(id=${book.id})}"
+            alt="Mevcut kitap kapağı"
+          />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="button" data-submit disabled>
+            Kaydet <span aria-hidden="true">↗</span></button
+          ><a class="button secondary" th:href="@{/books}">Vazgeç</a
+          ><span
+            class="muted"
+            role="status"
+            aria-live="polite"
+            data-progress
+          ></span>
+        </div>
+      </form>
+    </main>
+    <footer th:replace="~{library/fragments :: footer}"></footer>
+  </body>
+</html>

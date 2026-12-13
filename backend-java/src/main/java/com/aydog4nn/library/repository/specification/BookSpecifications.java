@@ -8,6 +8,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.text.Normalizer;
 import org.springframework.data.jpa.domain.Specification;
 
 public final class BookSpecifications {
@@ -35,7 +36,7 @@ public final class BookSpecifications {
     }
 
     // Türkçe I/İ/ı/i harfleri karşılaştırmadan önce tek bir "i" harfine katlanır.
-    // Böylece arama veritabanının collation/locale ayarından bağımsız olur.
+    // Bu harflerin eşleşmesi sabitlenir; bütün Unicode/collation davranışları eşdeğer olmaz.
     private static final String TURKISH_I_VARIANTS = "Iİı";
     private static final String FOLDED_I = "iii";
 
@@ -50,8 +51,9 @@ public final class BookSpecifications {
     }
 
     static String foldForSearch(String value) {
-        StringBuilder folded = new StringBuilder(value.length());
-        value.codePoints().forEach(codePoint -> {
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFC);
+        StringBuilder folded = new StringBuilder(normalized.length());
+        normalized.codePoints().forEach(codePoint -> {
             int index = TURKISH_I_VARIANTS.indexOf(codePoint);
             folded.appendCodePoint(index >= 0 ? FOLDED_I.charAt(index) : codePoint);
         });

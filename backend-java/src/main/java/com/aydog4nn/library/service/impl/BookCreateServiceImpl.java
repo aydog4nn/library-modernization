@@ -18,7 +18,6 @@ import com.aydog4nn.library.entity.Category;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -50,7 +49,7 @@ public class BookCreateServiceImpl implements BookCreateService {
         // Own the commit boundary so file cleanup also sees commit-time failures.
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         // Protect the check-then-insert rules from concurrent transactions.
-        // SQL Server can abort a deadlock victim; callers receive a retryable failure.
+        // PostgreSQL may abort a conflicting transaction; callers must handle the failure.
         this.transaction.setIsolationLevel(TransactionDefinition.ISOLATION_SERIALIZABLE);
     }
 
@@ -62,17 +61,22 @@ public class BookCreateServiceImpl implements BookCreateService {
     }
 
     private BookListResponse createInTransaction(BookCreateRequest request, ValidatedCover cover) {
-        AtomicReference<String> storedCover = new AtomicReference<>();
+        // Ön kontrol dosya yazmadan geçersiz istekleri eler. Yarışlara karşı DB içinde tekrar kontrol edilir.
+        rejectDuplicateTitle(request.title().strip());
+        findSelectedAuthor(request.authorId());
+        findSelectedCategory(request.categoryId());
+        String storedCover = null;
         try {
-            return transaction.execute(status -> saveBook(request, cover, storedCover));
+            storedCover = cover == null ? null : covers.store(cover);
+            String preparedCover = storedCover;
+            return transaction.execute(status -> saveBook(request, preparedCover));
         } catch (RuntimeException exception) {
-            deleteCoverAfterFailure(storedCover.get(), exception);
+            deleteCoverAfterFailure(storedCover, exception);
             throw translateCreationFailure(exception);
         }
     }
 
-    private BookListResponse saveBook(BookCreateRequest request, ValidatedCover cover,
-                                      AtomicReference<String> storedCover) {
+    private BookListResponse saveBook(BookCreateRequest request, String preparedCover) {
         String title = request.title().strip();
         rejectDuplicateTitle(title);
 
@@ -82,10 +86,7 @@ public class BookCreateServiceImpl implements BookCreateService {
         Author author = resolveAuthor(request, selectedAuthor);
         Category category = resolveCategory(request, selectedCategory);
 
-        if (cover != null) {
-            storedCover.set(covers.store(cover));
-        }
-        Book book = buildBook(request, title, author, category, storedCover.get());
+        Book book = buildBook(request, title, author, category, preparedCover);
         return BookMapper.toListResponse(books.saveAndFlush(book));
     }
 
@@ -163,7 +164,7 @@ public class BookCreateServiceImpl implements BookCreateService {
         }
         try {
             covers.delete(filename);
-        } catch (IOException cleanupFailure) {
+        } catch (IOException | RuntimeException cleanupFailure) {
             originalFailure.addSuppressed(cleanupFailure);
             log.error("Geri alınan kitap işleminin kapağı temizlenemedi: {}", filename, cleanupFailure);
         }

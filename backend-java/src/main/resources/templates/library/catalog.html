@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{library/fragments :: head('Katalog')}"></head>
+  <body>
+    <header th:replace="~{library/fragments :: header}"></header>
+    <main id="main" class="container">
+      <section class="hero">
+        <div>
+          <span class="eyebrow">KOLEKSİYONU KEŞFET</span>
+          <h1>Bir sonraki<br />hikâyeni <em>bul.</em></h1>
+          <p>
+            Tanıdık bir yazar, yeni bir dünya.<br />Kitaplar arasında sana ait
+            bir yer var.
+          </p>
+          <a href="#catalog" class="text-link"
+            >Raflara göz at <span aria-hidden="true">↓</span></a
+          >
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <span class="orbit"></span
+          ><span class="hero-volume volume-back">YENİ DÜNYALAR</span
+          ><span class="hero-volume volume-front"
+            ><small>BİR KİTAP<br />BİR BAŞLANGIÇ</small
+            ><strong>Her sayfada<br />başka bir<br />ihtimal.</strong><i>✳</i
+            ><small>KÜTÜPHANE / 01</small></span
+          ><span class="art-caption">MERAKIN PEŞİNDEN.</span>
+        </div>
+      </section>
+      <section
+        id="catalog"
+        class="catalog-section"
+        aria-labelledby="catalog-heading"
+      >
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">RAFLARIMIZDAN</span>
+            <h2 id="catalog-heading">Kitap koleksiyonu</h2>
+          </div>
+          <a class="button" th:href="@{/books/new}">Kitap ekle +</a>
+          <span class="count" th:text="${books.totalElements + ' kitap'}"
+            >0 kitap</span
+          >
+        </div>
+        <form
+          method="get"
+          th:action="@{/books}"
+          class="filter-form"
+          role="search"
+          aria-label="Katalogda ara"
+        >
+          <div class="search-field">
+            <label for="searchTerm">Kitap veya yazar ara</label
+            ><input
+              id="searchTerm"
+              name="searchTerm"
+              type="search"
+              placeholder="Bir başlık, yazar ya da kelime…"
+              th:value="${search.searchTerm}"
+            />
+          </div>
+          <div>
+            <label for="categoryId">Kategori</label
+            ><select id="categoryId" name="categoryId">
+              <option value="">Tüm kategoriler</option>
+              <option
+                th:each="category : ${categories}"
+                th:value="${category.id}"
+                th:text="${category.name}"
+                th:selected="${search.categoryId == category.id}"
+              ></option>
+            </select>
+          </div>
+          <div>
+            <label for="authorId">Yazar</label
+            ><select id="authorId" name="authorId">
+              <option value="">Tüm yazarlar</option>
+              <option
+                th:each="author : ${authors}"
+                th:value="${author.id}"
+                th:text="${author.firstName + ' ' + author.lastName}"
+                th:selected="${search.authorId == author.id}"
+              ></option>
+            </select>
+          </div>
+          <div class="year-field">
+            <label for="publishYear">Yayın yılı</label
+            ><input
+              id="publishYear"
+              type="number"
+              name="publishYear"
+              min="1"
+              placeholder="Tüm yıllar"
+              th:value="${search.publishYear}"
+            />
+          </div>
+          <button class="button" type="submit">
+            Kitap bul <span aria-hidden="true">↗</span>
+          </button>
+          <a th:href="@{/books}" class="clear-link">Temizle</a>
+        </form>
+        <div th:replace="~{library/fragments :: bookGrid(${books})}"></div>
+        <nav th:replace="~{library/fragments :: pagination(${books})}"></nav>
+      </section>
+    </main>
+    <footer th:replace="~{library/fragments :: footer}"></footer>
+  </body>
+</html>

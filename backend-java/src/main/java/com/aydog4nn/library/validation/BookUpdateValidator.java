@@ -4,6 +4,7 @@ import com.aydog4nn.library.dto.book.BookUpdateRequest;
 import com.aydog4nn.library.exception.ApiException;
 import jakarta.validation.Validator;
 import java.time.Year;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -12,9 +13,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class BookUpdateValidator {
     private final Validator validator;
+    private final Clock clock;
 
-    public BookUpdateValidator(Validator validator) {
+    public BookUpdateValidator(Validator validator, Clock clock) {
         this.validator = validator;
+        this.clock = clock;
     }
 
     public void validate(BookUpdateRequest request) {
@@ -30,7 +33,7 @@ public class BookUpdateValidator {
     }
 
     private void validatePublishYear(Integer year, Map<String, String> errors) {
-        if (year != null && year > Year.now().getValue()) {
+        if (year != null && year > Year.now(clock).getValue()) {
             errors.put("publishYear", "Yayın yılı içinde bulunduğumuz yıldan büyük olamaz.");
         }
     }

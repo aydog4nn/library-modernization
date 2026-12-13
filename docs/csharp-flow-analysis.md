@@ -4,7 +4,7 @@
 
 Bu belge, Java dönüşümünde hangi davranışların korunacağını ve hangilerinin ayrıca kararlaştırılacağını takip etmek için hazırlandı. Kaynak inceleme noktası: `be1684a`. C# uygulaması bu incelemede çalıştırılmadı; aşağıdaki bulgular kod okumasına dayanıyor. Mevcut Mac ortamında `dotnet` komutu bulunamadı.
 
-**Durum:** Ana akışların statik analizi yapıldı. Çalışan uygulama doğrulaması bekliyor; #3 henüz tamamlanmış değil.
+**Durum (13 Aralık 2026):** Kaynak uygulamanın statik akış analizi tamamlandı. Java karşılıkları uygulandı ve test edildi. Kaynak C# uygulamasını çalıştırarak karşılaştırma bekliyor; bu belge tek başına uçtan uca eşdeğerlik kanıtı değildir. Güncel karşılaştırma: [davranış matrisi](behavior-comparison.md).
 
 ## 1. Yapı ve veri ilişkileri
 
@@ -36,7 +36,7 @@ Kaynaklar: [entity'ler](../Core/Concretes/Entities), [DbContext](../Data/Context
 | `POST Search` | Filtreler boş olsa da doğrudan `SearchAsync` çağrılır | Filtresiz GET ve filtresiz POST aynı sayıda kitap döndürmeyebilir |
 | Metin araması | Başlık, açıklama, yazar adı veya soyadında eşleşme | Metin küçültülür; baş/son boşlukları temizlenmez. Gerçek harf eşleşmesi SQL Server collation ayarına da bağlı |
 | Diğer filtreler | Kategori, yazar ve yayın yılı tam eşleşir; filtreler AND ile birleşir | Yıl aralığı değil, tek yıl |
-| Sayfalama | Varsayılan Page=1, PageSize=12; önce tüm eşleşmeler alınır, sonra bellekte Skip/Take uygulanır | Sayfa sınırları doğrulanmıyor; sıralama yok. Java'da veritabanında sayfalama ve sabit sıralama planlanıyor |
+| Sayfalama | Varsayılan Page=1, PageSize=12; önce tüm eşleşmeler alınır, sonra bellekte Skip/Take uygulanır | Sayfa sınırları doğrulanmıyor; sıralama yok. Java'da veritabanında sayfalama ve sabit sıralama uygulandı |
 | Liste DTO'su | Yazarın tam adı ve kategori adı eklenir; açıklama 500 karakteri aşarsa kısaltılır | Asıl açıklama değişmez. Yazar/kategori liste ekranlarında ayrı dönüşüm kodları bulunduğundan bütün ekranlar için aynı kısaltma kuralı varsayılmamalı |
 | Hata | Service başarısız sonuç verir; Controller boş liste ve hata mesajıyla aynı View'ı döndürür | Başarılı boş sonuç ile sorgu hatası farklı durumlardır |
 
@@ -125,23 +125,23 @@ Kaynaklar: [Program.cs](../UI.Web/Program.cs), [Controller'lar](../UI.Web/Contro
 
 | Karar | Durum |
 | --- | --- |
-| Entity ilişkileri ve soft delete alanlarını korumak | Modeller yazıldı; bütün silme endpoint'leri henüz yok |
+| Entity ilişkileri ve soft delete alanlarını korumak | Üç kayıt türünde soft delete API ve arayüzü uygulandı |
 | Eklemede tüm alanları/dosyayı önce doğrulamak; kitap ve yeni ilişkileri tek transaction'da kaydetmek | Kodlandı; H2 testleri geçti |
 | Kayıt veya commit öncesi hata sonrasında yeni kapağı temizlemek | H2/dosya testleri geçti; ani kapanma ve belirsiz commit için mutlak atomiklik yok |
 | Başlık ve yeni adların baş/son boşluklarını temizlemek; seçilen ilişkilerin aktifliğini kontrol etmek | Ekleme akışında bilinçli davranış değişikliği olarak kodlandı |
 | Kapakta gerçek içerik kontrolü ve 20 megapiksel sınırı | Ekleme akışında kodlandı; piksel sınırı kaynakta olmayan yeni kısıt |
-| SQL Server ve Flyway kullanmak | Yapılandırma/migration hazır; gerçek SQL Server doğrulaması bekliyor |
-| Veritabanında sayfalama, belirli sıralama ve PageSize üst sınırı | Plan; henüz uygulanmadı. Önerilen 100 üst sınırı kaynak kuralı değil |
-| Detayı ilişkileriyle tek sorguda, ilişkili kitapları sorguda sınırlayarak getirmek | Plan; henüz uygulanmadı |
-| Düzenleme ve kapak değişiminde tutarlı doğrulama/temizlik | Plan; henüz uygulanmadı |
-| Yazar/kategori sınırlarını bütün giriş noktalarında tutarlı uygulamak | Karar bekliyor; kaynakta yollar farklı |
+| Hedef Java veritabanı ve migration | PostgreSQL + Flyway kullanılıyor; gerekçe ADR-001. SQL Server eski kaynak olarak korunuyor |
+| Veritabanında sayfalama, belirli sıralama ve PageSize üst sınırı | Uygulandı ve test edildi. 100 üst sınırı bilinçli Java farkı |
+| Detayı ilişkileriyle tek sorguda, ilişkili kitapları sorguda sınırlayarak getirmek | EntityGraph ve en fazla 4 ilişkili kitap sorgusu uygulandı |
+| Düzenleme ve kapak değişiminde tutarlı doğrulama/temizlik | Uygulandı; commit sonrası eski dosya, hata durumunda yeni dosya temizliği test edildi |
+| Yazar/kategori sınırları | Ayrı yazar formunda 50/50/1000, kategori formunda 100; kitap içinden yeni ilişki oluşturmada kaynak farkı korunuyor. Ayrıntı davranış matrisinde |
 | Kullanıcı/rol eklemek | Mevcut C# özelliği değil; ayrı kapsam kararı gerekir |
 
 Java uygulaması için [çalıştırma ve test notları](../backend-java/README.md). İlgili takip işleri: #1, #4, #5, #6, #7, #8, #9, #10.
 
 ## 9. Çalıştırarak doğrulanacaklar
 
-Aşağıdaki maddeler henüz yapılmadı. Beklenen davranışın koddan çıkması, testin geçtiği anlamına gelmez.
+Aşağıdaki liste **kaynak C# uygulamasını çalıştırarak karşılaştırma** içindir. Java otomatik testleri bu listenin tamamlandığı anlamına gelmez. Güncel Java kanıtları davranış matrisinde ayrı verilir.
 
 - [ ] C# için .NET 8 ortamını ve ayrı SQL Server geliştirme veritabanını hazırlamak; uygulamayı derleyip başlatmak.
 - [ ] Aktif/pasif/silinmiş kitaplarla filtresiz GET ve boş filtreli POST sonuçlarını karşılaştırmak.

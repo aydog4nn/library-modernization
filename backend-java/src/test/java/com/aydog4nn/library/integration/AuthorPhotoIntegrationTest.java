@@ -1,6 +1,7 @@
 package com.aydog4nn.library.integration;
 
 import com.aydog4nn.library.dto.author.AuthorWriteRequest;
+import com.aydog4nn.library.entity.Author;
 import com.aydog4nn.library.exception.ApiException;
 import com.aydog4nn.library.repository.AuthorRepository;
 import com.aydog4nn.library.repository.BookRepository;
@@ -31,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
@@ -52,10 +55,11 @@ class AuthorPhotoIntegrationTest {
     private static final Path PHOTOS = ROOT.resolve("authors");
     private static final Path COVERS = ROOT.resolve("covers");
     @Autowired AuthorService service;
-    @Autowired AuthorRepository authors;
+    @MockitoSpyBean AuthorRepository authors;
     @Autowired BookRepository books;
     @Autowired CategoryRepository categories;
     @Autowired WebApplicationContext context;
+    @MockitoSpyBean PlatformTransactionManager transactionManager;
     @MockitoSpyBean AuthorPhotoStorage photos;
     private final ObjectMapper json = new ObjectMapper();
     private Integer authorId;
@@ -123,6 +127,18 @@ class AuthorPhotoIntegrationTest {
         mvc.perform(multipart("/api/authors").file(metadata(updatedRequest())).file(photo()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(authorId))
                 .andExpect(jsonPath("$.photoPath").value(oldPhoto));
+        assertOriginalAuthor();
+        assertPhotoCount(1);
+    }
+
+    @Test
+    void concurrentReuseCleansStagedPhotoWithoutChangingExistingAuthor() throws Exception {
+        var existing = authors.findById(authorId).orElseThrow();
+        org.mockito.Mockito.doReturn(java.util.Optional.empty())
+                .doReturn(java.util.Optional.of(existing)).when(authors)
+                .findFirstVisibleByName("Ada", "Lovelace");
+        var result = service.create(updatedRequest(), photo());
+        assertThat(result.created()).isFalse();
         assertOriginalAuthor();
         assertPhotoCount(1);
     }
@@ -209,15 +225,28 @@ class AuthorPhotoIntegrationTest {
 
     private void failBeforeCommit() {
         doAnswer(invocation -> {
-            Object filename = invocation.callRealMethod();
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void beforeCommit(boolean readOnly) {
-                    throw new DataIntegrityViolationException("Commit öncesi test hatası");
-                }
-            });
-            return filename;
+            Object status = invocation.callRealMethod();
+            TransactionDefinition definition = invocation.getArgument(0);
+            if (definition.getPropagationBehavior() == TransactionDefinition.PROPAGATION_REQUIRES_NEW) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override public void beforeCommit(boolean readOnly) {
+                        throw new DataIntegrityViolationException("Commit öncesi test hatası");
+                    }
+                });
+            }
+            return status;
+        }).when(transactionManager).getTransaction(any(TransactionDefinition.class));
+    }
+
+    @Test
+    void writesPhotosBeforeOpeningDatabaseTransaction() throws Exception {
+        doAnswer(invocation -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            return invocation.callRealMethod();
         }).when(photos).store(any());
+        service.update(authorId, updatedRequest(), photo());
+        service.create(new AuthorWriteRequest("Grace", "Hopper", null), photo());
+        assertPhotoCount(2);
     }
 
     private AuthorWriteRequest updatedRequest() {

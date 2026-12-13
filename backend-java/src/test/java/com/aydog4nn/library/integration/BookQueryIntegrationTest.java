@@ -111,6 +111,13 @@ class BookQueryIntegrationTest {
     }
 
     @Test
+    void decomposedTurkishCapitalISearchMatchesPrecomposedTitle() {
+        Book target = book("İnce Memed", author, category, 1955, null);
+        var result = service.search(search("I\u0307nce", null, null, null, null, null));
+        assertThat(result.items()).extracting(item -> item.id()).containsExactly(target.getId());
+    }
+
+    @Test
     void searchIgnoresTurkishDottedAndDotlessICase() {
         Book ince = book("İnce Memed", author("Yaşar", "Kemal"), category, 1955, null);
         Book isik = book("Işık Yolu", author, category, 2000, "ILIK BİR GECE");

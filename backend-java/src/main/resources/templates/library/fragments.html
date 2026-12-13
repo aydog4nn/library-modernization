@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+  <head th:fragment="head(title)">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title th:text="${title + ' · Kütüphane'}">Kütüphane</title>
+    <link rel="stylesheet" th:href="@{/css/library.css}" />
+    <script defer th:src="@{/js/library.js}"></script>
+  </head>
+  <body>
+    <header th:fragment="header" class="site-header">
+      <a class="skip-link" href="#main">İçeriğe geç</a>
+      <a class="brand" th:href="@{/}"
+        ><span class="brand-icon" aria-hidden="true">K.</span
+        ><span>Kütüphane<small>KEŞFET · OKU · BİRİKTİR</small></span></a
+      >
+      <nav aria-label="Ana menü">
+        <a
+          th:href="@{/books}"
+          th:attr="aria-current=${section == 'books' ? 'page' : null}"
+          >Katalog</a
+        >
+        <a
+          th:href="@{/authors}"
+          th:attr="aria-current=${section == 'authors' ? 'page' : null}"
+          >Yazarlar</a
+        >
+        <a
+          th:href="@{/categories}"
+          th:attr="aria-current=${section == 'categories' ? 'page' : null}"
+          >Kategoriler</a
+        >
+      </nav>
+      <span class="header-note">KİTAPLAR ARASINDA BİR YER</span>
+    </header>
+    <footer th:fragment="footer" class="site-footer">
+      <span>Kütüphane <span aria-hidden="true">↗</span></span
+      ><span>Her kitap yeni bir başlangıç.</span>
+    </footer>
+    <section th:fragment="bookGrid(page)" aria-label="Kitaplar">
+      <div class="empty-state" th:if="${page.items.isEmpty()}">
+        <span class="eyebrow">RAFLAR ŞİMDİLİK SESSİZ</span>
+        <h2>Burada henüz kitap yok.</h2>
+        <p>Arama yaptıysanız filtreleri değiştirmeyi deneyin.</p>
+        <a th:href="@{/books}" class="text-link"
+          >Tüm kataloğa dön <span aria-hidden="true">↗</span></a
+        >
+      </div>
+      <div class="book-grid" th:unless="${page.items.isEmpty()}">
+        <article class="book-card" th:each="item, stat : ${page.items}">
+          <a
+            class="book-art"
+            th:classappend="${'tone-' + (stat.index % 4)}"
+            th:href="@{/books/{id}(id=${item.id})}"
+            th:attr="aria-label=${item.title + ' kitabını incele'}"
+          >
+            <img
+              th:if="${item.coverImagePath != null}"
+              th:src="@{/api/books/{id}/cover(id=${item.id})}"
+              alt=""
+              loading="lazy"
+            />
+            <span th:unless="${item.coverImagePath != null}" class="paper-book"
+              ><small th:text="${item.authorFullName}">Yazar</small
+              ><span th:text="${item.title}">Kitap</span
+              ><i aria-hidden="true">✳</i
+              ><small>KÜTÜPHANE KOLEKSİYONU</small></span
+            >
+            <span class="art-link" aria-hidden="true">↗</span>
+          </a>
+          <div class="book-meta">
+            <span th:text="${item.categoryName}">Kategori</span
+            ><span th:text="${item.publishYear}">2020</span>
+          </div>
+          <h3>
+            <a th:href="@{/books/{id}(id=${item.id})}" th:text="${item.title}"
+              >Kitap adı</a
+            >
+          </h3>
+          <a
+            class="author-link"
+            th:href="@{/authors/{id}(id=${item.authorId})}"
+            th:text="${item.authorFullName}"
+            >Yazar</a
+          >
+          <p
+            class="book-excerpt"
+            th:if="${item.shortDescription != null and !#strings.isEmpty(item.shortDescription)}"
+            th:text="${item.shortDescription}"
+          ></p>
+        </article>
+      </div>
+    </section>
+    <nav
+      th:fragment="pagination(page)"
+      class="pagination"
+      aria-label="Sayfalar"
+      th:if="${page.totalPages > 1}"
+    >
+      <a
+        th:if="${previousUrl != null}"
+        th:href="${previousUrl}"
+        class="button secondary"
+        >← Önceki</a
+      >
+      <span th:text="${page.page + ' / ' + page.totalPages + ' sayfa'}"
+        >1 / 2 sayfa</span
+      >
+      <a
+        th:if="${nextUrl != null}"
+        th:href="${nextUrl}"
+        class="button secondary"
+        >Sonraki →</a
+      >
+    </nav>
+    <section
+      th:fragment="management(entity, id, editUrl, listUrl, label)"
+      class="management"
+      aria-label="Kayıt işlemleri"
+    >
+      <a class="button secondary" th:href="${editUrl}">Düzenle</a>
+      <button type="button" class="button danger" data-delete-open disabled>
+        Kayıttan kaldır
+      </button>
+      <dialog
+        data-delete-dialog
+        aria-labelledby="delete-heading"
+        th:attr="data-endpoint=${'/api/' + entity + '/' + id},data-return-url=${listUrl}"
+      >
+        <h2 id="delete-heading">Bu kaydı kaldırmak istiyor musunuz?</h2>
+        <p>
+          <strong th:text="${label}"></strong> görünür listelerden kaldırılacak.
+        </p>
+        <p class="muted" th:if="${entity == 'books'}">
+          Kitap fiziksel olarak silinmez. Yazar ve kategori kaydı korunur.
+        </p>
+        <p class="muted" th:unless="${entity == 'books'}">
+          Görünür kitabı olan yazar veya kategori kaldırılamaz. Önce kitapları
+          düzenleyin ya da kaldırın.
+        </p>
+        <p role="alert" data-delete-error tabindex="-1" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="button secondary" data-delete-cancel>
+            Vazgeç</button
+          ><button type="button" class="button danger" data-delete-confirm>
+            Evet, kaldır
+          </button>
+        </div>
+      </dialog>
+    </section>
+  </body>
+</html>

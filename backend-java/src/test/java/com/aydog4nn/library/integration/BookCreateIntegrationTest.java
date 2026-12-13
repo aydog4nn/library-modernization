@@ -34,6 +34,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -57,6 +59,7 @@ class BookCreateIntegrationTest {
     @MockitoSpyBean BookRepository books;
     @MockitoSpyBean CoverStorage covers;
     @Autowired WebApplicationContext context;
+    @MockitoSpyBean PlatformTransactionManager transactionManager;
     private MockMvc mvc;
 
     @DynamicPropertySource
@@ -194,18 +197,30 @@ class BookCreateIntegrationTest {
     @Test
     void commitPhaseFailureAlsoDeletesCoverAndRollsBackRecords() throws IOException {
         doAnswer(invocation -> {
-            String filename = (String) invocation.callRealMethod();
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void beforeCommit(boolean readOnly) {
-                    throw new IllegalStateException("forced commit-phase failure");
-                }
-            });
-            return filename;
-        }).when(covers).store(any());
+            Object status = invocation.callRealMethod();
+            TransactionDefinition definition = invocation.getArgument(0);
+            if (definition.getPropagationBehavior() == TransactionDefinition.PROPAGATION_REQUIRES_NEW) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override public void beforeCommit(boolean readOnly) {
+                        throw new IllegalStateException("forced commit-phase failure");
+                    }
+                });
+            }
+            return status;
+        }).when(transactionManager).getTransaction(any(TransactionDefinition.class));
         assertThatThrownBy(() -> service.create(request("Kitap"), png())).isInstanceOf(IllegalStateException.class);
         assertCounts(0, 0, 0);
         assertNoFiles();
+    }
+
+    @Test
+    void writesCoverBeforeOpeningDatabaseTransaction() throws Exception {
+        doAnswer(invocation -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            return invocation.callRealMethod();
+        }).when(covers).store(any());
+        service.create(request("Kapak transaction dışında"), png());
+        assertCounts(1, 1, 1);
     }
 
     @Test

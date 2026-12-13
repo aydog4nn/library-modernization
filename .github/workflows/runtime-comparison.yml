@@ -1,0 +1,100 @@
+name: CSharp Java runtime comparison
+on:
+  push:
+    branches: [test/csharp-java-runtime-comparison]
+    paths:
+      - '.github/workflows/runtime-comparison.yml'
+      - 'verification/**'
+      - 'scripts/compare_runtime.py'
+      - 'backend-java/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: runtime-comparison-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          # Disposable CI credentials only; never used by the application outside this job.
+          MSSQL_SA_PASSWORD: 'Only_For_CI_2026!'
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd='/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -Q "SELECT 1"'
+          --health-interval=10s --health-timeout=5s --health-retries=18
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: library_comparison_java
+          POSTGRES_USER: library_ci
+          POSTGRES_PASSWORD: only_for_disposable_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd='pg_isready -U library_ci -d library_comparison_java'
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    env:
+      ConnectionStrings__default: 'Server=127.0.0.1,1433;Database=library_comparison_source;User Id=sa;Password=Only_For_CI_2026!;Encrypt=True;TrustServerCertificate=True'
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/library_comparison_java
+      DB_USERNAME: library_ci
+      DB_PASSWORD: only_for_disposable_ci
+      PGPASSWORD: only_for_disposable_ci
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: library_ci
+      PGDATABASE: library_comparison_java
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build original CSharp and migration helper
+        run: |
+          dotnet build UI.Web/UI.Web.csproj -c Release
+          dotnet build verification/SourceDatabase/SourceDatabase.csproj -c Release
+          dotnet verification/SourceDatabase/bin/Release/net8.0/SourceDatabase.dll migrate
+      - name: Test and package Java
+        run: mvn -B -ntp -f backend-java/pom.xml verify
+      - name: Start both applications and compare behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          SOURCE_PID=''
+          JAVA_PID=''
+          cleanup() {
+            if [ -n "$SOURCE_PID" ]; then kill "$SOURCE_PID" 2>/dev/null || true; fi
+            if [ -n "$JAVA_PID" ]; then kill "$JAVA_PID" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
+          (
+            cd UI.Web
+            ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:18086 \
+              dotnet bin/Release/net8.0/UI.Web.dll
+          ) > artifacts/csharp.log 2>&1 &
+          SOURCE_PID=$!
+          LIBRARY_UPLOAD_DIRECTORY="$RUNNER_TEMP/library-comparison-uploads" \
+            java -jar backend-java/target/library-modernization-0.0.1-SNAPSHOT.jar \
+            --server.port=18087 > artifacts/java.log 2>&1 &
+          JAVA_PID=$!
+          python3 scripts/compare_runtime.py
+      - name: Upload comparison evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: runtime-comparison-${{ github.run_number }}
+          path: |
+            artifacts/
+            backend-java/target/surefire-reports/*.txt
+          retention-days: 7

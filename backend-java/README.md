@@ -1,5 +1,7 @@
 # Java backend
 
+Güncel birleşik mimari/dönüşüm raporu: [depo README](../README.md). Bu dosya API ve çalıştırma ayrıntılarıdır.
+
 Kitap ekleme `POST /api/books`, listeleme/arama `GET /api/books`, detay `GET /api/books/{id}`, güncelleme `PUT /api/books/{id}` ve soft delete `DELETE /api/books/{id}` üzerinden sunulur. Java uygulaması PostgreSQL kullanır. Thymeleaf ile katalog, arama, kitap/yazar/kategori liste ve detay ekranları aynı uygulamada sunulur. Ekleme, düzenleme, kaldırma ve görsel yükleme formları mevcut REST API uçlarına bağlandı.
 
 ## Dosya yapısı
@@ -68,7 +70,7 @@ GET /api/books?searchTerm=Kemal&categoryId=1&authorId=2&publishYear=1955&page=1&
 GET /api/books/42
 ```
 
-Listeleme ve arama aynı endpoint'i kullanır. Sadece aktif ve silinmemiş kitaplar döner. Metin başlık, açıklama, yazar adı veya soyadında aranır; kategori, yazar ve yıl filtreleri buna AND ile eklenir. Baş/son boşlukları temizlenir; `%`, `_` ve `[` kullanıcı girdisinde wildcard değil, gerçek karakter kabul edilir. Büyük/küçük harf duyarsızdır; Türkçe `I/İ/ı/i` harfleri karşılaştırmadan önce `i`'ye katlanır, bu yüzden `ince` araması `İnce Memed`'i bulur ve sonuç veritabanının collation ayarına bağlı değildir. `ı` ile `i` ayrılmaz: `ılık` araması `ilik`'i de bulur.
+Listeleme ve arama aynı endpoint'i kullanır. Sadece aktif ve silinmemiş kitaplar döner. Metin başlık, açıklama, yazar adı veya soyadında aranır; kategori, yazar ve yıl filtreleri buna AND ile eklenir. Baş/son boşlukları temizlenir; `%`, `_` ve `[` kullanıcı girdisinde wildcard değil, gerçek karakter kabul edilir. Büyük/küçük harf duyarsızdır; Türkçe `I/İ/ı/i` harfleri karşılaştırmadan önce `i`'ye katlanır, bu yüzden `ince` araması `İnce Memed`'i bulur ve bu dört harfin eşleşmesi açıkça tanımlanır; bütün Unicode/collation kuralları eşitlenmiş değildir. `ı` ile `i` ayrılmaz: `ılık` araması `ilik`'i de bulur.
 
 Sayfa numarası 1'den başlar; varsayılan sayfa 1, boyut 12'dir. Boyut 1–100 arası olmalıdır. Kitaplar `id ASC` sırasıyla, sayfa sınırı veritabanı sorgusuna uygulanarak getirilir. Uygulama bütün eşleşmeleri belleğe alıp kesmez. Toplam sonuç sayısı için ayrıca count sorgusu gerekebilir; veritabanı eşleşmeleri bulmak için sayfa boyutundan fazla satır inceleyebilir. Aralık dışındaki pozitif sayfa boş liste döndürür, son sayfaya otomatik taşınmaz.
 
@@ -140,7 +142,7 @@ Başarılı kayıt `201`, geçersiz alanlar `400`, tekrar kitap veya eş zamanl�
 - Başlık ve yeni adların baş/son boşlukları temizlenir. Silinmemiş aynı başlıklı kitap varsa istek reddedilir; karşılaştırma veritabanının metin kurallarına da bağlıdır.
 - Açıklama ve kapak isteğe bağlıdır. Kapak JPG/JPEG/PNG/GIF olmalı, 5 MiB ve 20 megapiksel sınırlarını aşmamalı. İçerik okunur ve uzantıyla karşılaştırılır. Piksel sınırı, kaynak projeye göre yeni bir kısıttır.
 - Alanlar ve dosya doğrulanır. İlişki/tekrar için ön kontrol sonrası yeni dosya kendi DB transaction'ımızdan önce yazılır. Kurallar yarışlara karşı transaction içinde tekrar kontrol edilir; kitap, yeni yazar ve yeni kategori birlikte kaydedilir veya geri alınır.
-- Ekleme ve güncellemede `TransactionTemplate`, commit aşamasındaki hatayı da dosya temizliğinin görebilmesi için kullanılır. Kontrol ve yazma arasındaki yarışları ele almak için `SERIALIZABLE` seçildi. PostgreSQL çakışan işlemlerden birini geri alabilir; istemci yeniden denemek zorunda kalabilir. Gerçek PostgreSQL üzerinde eş zamanlılık testi henüz yapılmadı.
+- Ekleme ve güncellemede `TransactionTemplate`, commit aşamasındaki hatayı da dosya temizliğinin görebilmesi için kullanılır. Kontrol ve yazma arasındaki yarışları ele almak için `SERIALIZABLE` seçildi. PostgreSQL çakışan işlemlerden birini geri alabilir; istemci yeniden denemek zorunda kalabilir. Gerçek PostgreSQL'de beş çakışan kitap ekleme çifti ve tekrar istekleri geçti; diğer yazma yarışları/yük testi bu kapsamda değil.
 - Kayıt başarısız olduğunda o istekte yazılan kapak silinir. Dosya sistemi ve veritabanı ortak bir transaction değildir: ani süreç kapanması, belirsiz commit sonucu veya dosya silme hatası için mutlak atomiklik garantisi yoktur. Temizlik hatası loglanır; kalıcı dosya uzlaştırma mekanizması henüz yoktur.
 
 ## Kontroller
@@ -166,7 +168,9 @@ Tek bir istek seçerek ilerleyin; bütün dosyaları aynı anda okumak gerekmez:
 3. `GET /api/authors/{id}/photo`: [MediaController](src/main/java/com/aydog4nn/library/controller/MediaController.java) → [MediaQueryServiceImpl](src/main/java/com/aydog4nn/library/service/impl/MediaQueryServiceImpl.java) → [FileSystemCoverStorage](src/main/java/com/aydog4nn/library/storage/FileSystemCoverStorage.java). Kayıt görünürlüğü ve güvenli dosya okuma farklı katmanlardadır.
 4. Son olarak ilgili [entegrasyon testlerine](src/test/java/com/aydog4nn/library/integration) bakın; beklenen davranış ve hata sınırları test isimlerinde yer alır.
 
-Gerçek PostgreSQL'de migration/şema doğrulaması, kitap/yazar/kategori yönetimi ve fotoğraf değiştirme ayrıca elle kontrol edildi. 12 Aralık tarihli temiz `mvn clean verify` çalıştırmasında 96 test ve JAR paketleme birlikte geçti; oluşan JAR PostgreSQL'e bağlanarak kapak/fotoğraf byte içeriğini, başlıkları, değişim sonrası yeni resmi ve soft delete sonrası `404` davranışını doğruladı. Test bilgileri ve fotoğraflar JAR'a gömülmedi. Önceki repo `target` klasöründeki takılmanın kesin nedeni belirlenmedi; temiz geçici kaynak kopyasında paketleme doğrulandı. PostgreSQL'e özgü otomatik test ortamı, eş zamanlı istekler, C# ile tam davranış karşılaştırması ve mevcut verilerin aktarılması bekliyor.
+Gerçek PostgreSQL'de migration/şema doğrulaması, kitap/yazar/kategori yönetimi ve fotoğraf değiştirme ayrıca elle kontrol edildi. 12 Aralık tarihli temiz `mvn clean verify` çalıştırmasında 96 test ve JAR paketleme birlikte geçti; oluşan JAR PostgreSQL'e bağlanarak kapak/fotoğraf byte içeriğini, başlıkları, değişim sonrası yeni resmi ve soft delete sonrası `404` davranışını doğruladı. Test bilgileri ve fotoğraflar JAR'a gömülmedi. Önceki repo `target` klasöründeki takılmanın kesin nedeni belirlenmedi; temiz geçici kaynak kopyasında paketleme doğrulandı. Bu 12 Aralık kontrolünden sonra gerçek PostgreSQL kitap ekleme yarışı ve çalışan C#/Java arasında
+13 senaryo grubu tamamlandı; mevcut verilerin aktarılması yapılmadı.
+[Güncel kanıtlar](../docs/runtime-comparison-evidence.md).
 
 
 ## Web arayüzü — #9
@@ -232,3 +236,11 @@ python3 scripts/smoke_java_flow.py --base-url http://127.0.0.1:8085
 - Varsayılan `SERVER_ADDRESS=127.0.0.1`; kullanıcı/yetki sistemi hâlâ kapsam dışında.
 
 [Teknik nüans raporu](../docs/technical-walkthrough.md) ve [Graphify değerlendirmesi](../docs/review-findings.md).
+
+### Güncel doğrulama — 13 Aralık 2026
+
+Linux x64 / Java 21 üzerinde `mvn verify`: 110 başarılı, 0 başarısız; 111 testin 1'i isteğe bağlı gerçek
+PostgreSQL testi olduğundan bu koşuda atlandı. O test yerel PostgreSQL 18.1 üzerinde ayrıca geçti.
+Kaynak C# HTTP formları + SQL Server ile Java API + PostgreSQL arasında 13/13 karşılaştırma grubu geçti.
+Önceki 96/109 sayıları tarihli ara koşulardır. [Birleşik rapor](../README.md),
+[çalışma zamanı kanıtı](../docs/runtime-comparison-evidence.md), [PostgreSQL yarışı](../docs/postgresql-concurrency.md).

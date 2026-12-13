@@ -140,7 +140,7 @@ zorunda kalabilir. PostgreSQL'in SSI/predicate-lock davranışını “okuduğu 
 özetlemek doğru değildir; veritabanları farklı uygular.
 
 Bedeli daha fazla çakışma/geri alma ihtimali. Unique constraint, uygun satır kilidi ve kontrollü retry
-alternatif veya tamamlayıcı olabilir. Gerçek PostgreSQL paralel istek testi henüz yapılmadı; H2 testlerini
+alternatif veya tamamlayıcı olabilir. Gerçek PostgreSQL paralel kitap ekleme testi beş çakışan çiftle geçti (bkz. `postgresql-concurrency.md`); H2 testlerini
 bu garantinin kanıtı saymıyoruz. Kaydet düğmesini kapatmak da sunucuda idempotency sağlamaz.
 
 ## 9. 10 bin kayıt her aramada yükleniyor mu?

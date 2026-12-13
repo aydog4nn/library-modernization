@@ -111,3 +111,5 @@ docs/               Analiz, karar kayıtları ve teslim belgeleri
 
 Graphify yorumlarına verilen teknik karşılıklar: [inceleme notu](docs/review-findings.md).
 Varsayılan erişim adresi `127.0.0.1`; bu ağ sınırı giriş/yetki kontrolü değildir.
+
+Gerçek PostgreSQL eş zamanlı kitap ekleme doğrulaması ve tekrarlama komutu: [test raporu](docs/postgresql-concurrency.md).

@@ -13,7 +13,7 @@ Yorumları kendi incelemenizden ve ilgili PR merge edildikten sonra kullanın. Y
 | #3 analiz | Kapalı, 1 yorum | Gövdede C# çalıştırma kutusu işaretli, fakat kanıtımız statik analiz; yanlış anlaşılmayı düzeltmek gerekir |
 | #4 DB | Kapalı, 1 yorum | PR #18/#19 bağlantıları var |
 | #5 arama | Kapalı, 1 yorum | PR #17 Refs #3/#5; PR #20 Türkçe arama |
-| #6 ekleme | Açık, yorum yok | Akış var; gerçek PostgreSQL paralel istek maddesi yapılmadı, eksiksiz kapanış sayılmamalı |
+| #6 ekleme | Açık, yorum yok | Gerçek PostgreSQL paralel HTTP testi geçti; test PR merge sonrası aşağıdaki #6 yorumu kullanılabilir |
 | #7 düzenleme/silme | Açık, yorum yok | PR #21 Refs #7; güncel review düzeltmeleri teslim branch'inde |
 | #8 yazar/kategori | Açık, yorum yok | PR #22 Refs #8; güncel review düzeltmeleri teslim branch'inde |
 | #9 arayüz | Açık, yorum yok | feature/library-web-ui; PR merge sonrası kapanabilir |
@@ -100,15 +100,33 @@ Her kararın alternatifi, maliyeti ve kanıt düzeyi yazıldı. Graphify yorumla
 ayrıldı. H2 testi, PostgreSQL denemesi ve kaynak C# statik incelemesi birbirinden ayrılıyor.
 C# runtime karşılaştırması, authentication ve containerization dönüşümün tamamlanmış özelliği gibi sunulmuyor.
 
-## #6 ve #10 — İlerleme yorumu taslağı; henüz kapatma
+## #10 — İlerleme yorumu taslağı; henüz kapatma
 
-Temel akışlar, hata durumları ve Java entegrasyon testleri tamamlandı. PostgreSQL'de kayıt/okuma,
-Unicode arama, medya ve soft delete kontrolleri geçti. Bununla birlikte #6'daki gerçek paralel istek testi
-ve #10'daki çalışan C# ile aynı veri/senaryo karşılaştırması yapılmadı. Bu maddeler açık kalıyor.
-Ayrıntılı kanıt: `docs/behavior-comparison.md`.
+Java akışları ve gerçek PostgreSQL paralel kitap ekleme testi tamamlandı. Çalışan kaynak C# uygulamasıyla
+aynı veri/senaryo karşılaştırması henüz yapılmadı; #10 açık kalıyor. ARM Mac dışında SQL Server
+çalıştırabilecek bir doğrulama ortamı gerekli. Kaynak incelemesi runtime karşılaştırması sayılmıyor.
 
 ## #3 — Doğruluk düzeltmesi taslağı
 
 Bir netleştirme: kaynak C# uygulamasını bu ortamda çalıştırmadım. Analiz kaynak kod okumaya dayanıyor;
 çalıştırdığım ve test ettiğim taraf Java uygulaması. Issue gövdesindeki “C# uygulamasını çalıştır” kutusu
 bu nedenle işaretlenmemeli. Çalışan iki uygulamanın karşılaştırması #10 altında takip edilmeli.
+
+## #6 — Ek doğrulama sonrası kapanış yorumu taslağı
+
+Kitap ekleme akışı gerçek PostgreSQL 18.1 üzerinde çakışan multipart HTTP istekleriyle doğrulandı.
+İki transaction aynı başlığı yok olarak okuduktan sonra birlikte ilerletildi; beş turda da bir istek
+201, diğeri 409 aldı. Başarısız transaction'ın yeni yazar/kategori satırları geri alındı ve kapağı temizlendi.
+Ardından yapılan beş tekrar isteği de 409 aldı; sonunda fiziksel olarak 5 kitap/5 yazar/5 kategori ve 5 kapak kaldı.
+
+```mermaid
+flowchart LR
+    Requests[İki eş zamanlı istek] --> Tx[SERIALIZABLE transaction]
+    Tx -->|commit| Created[201: tek kitap ve ilişkileri]
+    Tx -->|çakışma| Rollback[409: rollback ve yeni kapağı temizle]
+```
+
+Test kendine ait sıfır DB, kısıtlı kullanıcı ve geçici dosya alanıyla çalışıyor; Flyway V1 ve Hibernate validate geçti.
+Normal Maven verify'da 109 test geçti; PostgreSQL testi ayrıca çalıştırılıp geçti. Üretim kodunda değişiklik gerekmedi.
+Yük testi, süreç çökmesi ve diğer yazma akışlarının yarışları için güvence iddia edilmiyor.
+Ayrıntı ve tekrarlama komutu: `docs/postgresql-concurrency.md`. İlgili test PR'ı merge edildikten sonra kapatılabilir.

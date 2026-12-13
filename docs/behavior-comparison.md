@@ -74,7 +74,7 @@ yazar/kategori güncelleme, HTML ekranları ve soft delete sonrası görünürl�
 
 Kontrol paylaşılan **geliştirme** veritabanında yalnızca kendisinin oluşturduğu rastgele adlandırılmış
 kayıtları kullandı; sonunda bu kayıtlar soft delete edildi. SQL Server verisi aktarılmadı.
-PostgreSQL'e özgü concurrency/izolasyon ve migration'ı sıfır DB'ye tekrar uygulama testi bu çalışmanın kanıtı değil.
+Bu ilk smoke kontrolü concurrency kanıtı değildir. Sonradan #6 kapsamında sıfır PostgreSQL DB + Flyway ve çakışan HTTP kayıt testleri ayrıca geçti: `postgresql-concurrency.md`.
 
 ### Tarayıcı ve erişilebilirlik kontrolü
 

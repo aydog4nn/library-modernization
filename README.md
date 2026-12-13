@@ -89,12 +89,12 @@ Kaynak akışın analizi: [C# iş kuralları](docs/csharp-flow-analysis.md).
 
 ## Doğrulama — 13 Aralık 2026
 
-- Temiz `mvn clean verify`: **109 test**, başarısızlık yok; çalıştırılabilir JAR üretildi.
+- GitHub Linux x64 üzerinde sıfır checkout ile `mvn verify`: **110 test geçti**, başarısızlık yok; özel PostgreSQL testi ayrıca çalıştırılıyor (111 toplam / 1 skipped). JAR üretildi.
 - JAR yerel PostgreSQL'e bağlandı; tekrar çalıştırılabilir API kontrolündeki **10 akış grubu** geçti.
 - Tarayıcıda yeni ilişkilerle kitap oluşturma, kitap/yazar/kategori düzenleme, fotoğraf yükleme,
   sahte görselin reddedilmesi, bağlı yazarın silinememesi ve kitabın kaldırılması denendi.
 - 390 px mobil katalog/form ve 1440 px masaüstü katalog kontrol edildi; ölçülen ekranlarda yatay taşma yok.
-- C# uygulaması bu ortamda çalıştırılmadı. #10'un çalışan iki uygulama arasında karşılaştırma kısmı açık kalır.
+- Kaynak C# + SQL Server ve Java + PostgreSQL, GitHub Linux x64 ortamında aynı HTTP senaryolarıyla karşılaştırıldı: **13/13 grup geçti**. [Koşu kanıtı](docs/runtime-comparison-evidence.md).
 
 Tam kayıt ve kalanlar: [davranış matrisi](docs/behavior-comparison.md#dogrulama).
 
@@ -105,7 +105,8 @@ backend-java/       Java uygulaması, Thymeleaf, CSS/JS ve testler
 UI.Web/             Korunan ASP.NET Core MVC uygulaması
 Business/, Core/,
 Data/, Utilities/   Korunan C# katmanları
-scripts/            Yerel Java API doğrulaması
+scripts/            Yerel API, PostgreSQL yarış ve C#/Java karşılaştırma testleri
+verification/       Kaynak EF migration/SQL okuma yardımcısı; karşılaştırma açıklaması
 docs/               Analiz, karar kayıtları ve teslim belgeleri
 ```
 

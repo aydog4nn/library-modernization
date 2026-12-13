@@ -133,11 +133,15 @@ olarak uygulamıyordu. Bir aracın önerisini kabul etmek de reddetmek de kod ve
 
 ## “Bitti” derken neyi kastettim?
 
-Temiz derlemede 109 test geçti ve çalıştırılabilir JAR oluştu. H2 testlerine ek olarak çalışan JAR'ı yerel
+Güncel Linux derlemesinde 110 test geçti ve çalıştırılabilir JAR oluştu. H2 testlerine ek olarak çalışan JAR'ı yerel
 PostgreSQL'e bağlayıp on akış grubunu tekrar çalıştırılabilir bir komutla kontrol ettim. Tarayıcıda kayıt,
 düzenleme, fotoğraf yükleme, sahte görselin reddedilmesi, silme engeli ve mobil düzeni de denedim.
 
-Bunlar, kaynak C# ile tam runtime eşdeğerliği veya üretime hazırlık iddiası değil. Kullanıcı/rol kontrolü,
+Sonradan kaynak C# + SQL Server ile Java + PostgreSQL'i GitHub Linux x64 ortamında aynı HTTP
+senaryolarıyla karşılaştırdım; 13 grup geçti. PostgreSQL'de beş çakışan kitap ekleme çifti de ayrıca geçti.
+Bu süreç Türkçe harf eşleme ve DB zaman hassasiyetiyle ilgili iki taşınabilirlik sorununu görünür yaptı.
+Ayrıntılı kanıt `runtime-comparison-evidence.md` içinde. Bunlar tüm girdiler için tam runtime eşdeğerliği
+veya üretime hazırlık iddiası değil. Kullanıcı/rol kontrolü,
 gerçek eş zamanlılık testleri ve mevcut verinin taşınması bu teslimde yok. Kimlik doğrulama olmadan
 çalışan yönetim API'sinin dış kullanıma açılmaması gerektiğini de kapsam notuna yazdım.
 

@@ -155,7 +155,7 @@ ETag eşleşirse 304 dönerek gövde aktarımı azaltılıyor. DB/disk okuması 
 
 ## Kanıt, sınırlar ve teslim
 
-Temiz JAR paketlemesiyle 109 test geçti. Testlerin veritabanı H2; PostgreSQL'in tüm davranışlarını taklit
+Güncel Linux x64 JAR paketlemesinde 110 test geçti (111 toplam / 1 özel PostgreSQL testi ayrı çalıştırılıyor). Testlerin veritabanı H2; PostgreSQL'in tüm davranışlarını taklit
 etmez. Çalışan JAR üzerinde yerel PostgreSQL ile 10 akış grubunu kontrol eden komut da geçti.
 Tarayıcıda CRUD, yükleme, hata, silme engeli ve mobil/masaüstü düzeni ayrıca incelendi.
 Ayrıntı: [davranış matrisi](behavior-comparison.md).
@@ -164,8 +164,9 @@ Kullanıcı girişi/rol denetimi eklenmedi. API'ye erişebilen kişi yazma işle
 yetkilendirme değildir. Bu nedenle teslim yerel değerlendirme kapsamındadır. Dış kullanıma açmadan önce
 kimlik/yetki, CSRF yaklaşımı, HTTPS, yedekleme, izleme ve dağıtım yapılandırması ayrıca ele alınmalı.
 
-Kaynak veriler aktarılmadı. İki çalışan uygulama arasında tam karşılaştırma yapılmadı. Bunlar sessizce
-“tamamlandı” sayılan işler değil; kapsamı ve doğrulama türünü açık tutmak dönüşümün bir parçası.
+Kaynak veriler aktarılmadı. İki çalışan uygulama, SQL Server ve PostgreSQL üzerinde 13 ortak senaryo
+grubuyla karşılaştırıldı ve geçti: [kanıt](runtime-comparison-evidence.md). Gerçek PostgreSQL kitap ekleme
+yarışı da beş çiftle ayrıca kontrol edildi. Bunlar tüm olası girdiler için eşdeğerlik veya üretime hazırlık garantisi değildir.
 
 
 ## Kod seviyesinde anlatım ve inceleme

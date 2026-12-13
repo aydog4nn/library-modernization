@@ -41,8 +41,8 @@ veya elle tetiklendiğinde çalışır. Ana dala deployment yapmaz; yalnızca `c
 20 dakika zaman sınırı, aynı dalda önceki koşuyu iptal etme ve 7 günlük artifact saklama uygulanır.
 Başarılı/başarısız sonuç tablosu JSON/Markdown, uygulama logları ve Java test raporları artifact olur.
 
-Henüz uzakta çalıştırılmamış bu düzenin varlığı tek başına #10'un tamamlandığı anlamına gelmez.
-Gerçek koşunun bağlantısı ve sonucu `docs/runtime-comparison-evidence.md` içine eklenecek.
+Bu düzen Linux x64 üzerinde çalıştırıldı; 13/13 grup geçti. Koşu bağlantısı, gerçek sonuç tablosu
+ve düzeltmeler `docs/runtime-comparison-evidence.md` içinde. Düzenin varlığı tek başına kanıt sayılmadı.
 
 Bu test tüm olası girişler için eşdeğerlik kanıtı değildir. Dosya yükleme güvenliği Java testleriyle ayrıca
 kontrol edilir; bütün kültür/collation farkları, performans, süreç çökmesi ve authentication bu kümede yoktur.

@@ -222,14 +222,14 @@ Bu sınır, “güvenlik açığı kapandı” diye anlatılmıyor.
 
 ## 15. Sunumda hangi iddia hangi kanıta dayanır?
 
-- Kaynak akış: dosya okuması ve bağlantılı analiz; kaynak runtime kanıtı yok.
+- Kaynak akış: dosya incelemesi ve ayrıca SQL Server üzerinde çalışan C# uygulamasının 13 ortak senaryo grubuyla kontrolü.
 - Java iş kuralları: entegrasyon testleri.
 - Hedef DB uyumu: çalışan JAR + yerel PostgreSQL kontrolü.
 - Ekran davranışı: tarayıcı denemesi; bütün cihaz/erişilebilirlik garantisi yok.
-- Tam dönüşüm eşdeğerliği: iki çalışan sisteme aynı senaryolar uygulanmalı; #10'un bu kısmı açık.
+- Runtime davranışı: 13 grupta karşılaştırma geçti; `runtime-comparison-evidence.md`. Tüm olası girdiler için biçimsel eşdeğerlik iddia edilmiyor.
 
-Cevabı bilmediğim yerde “bu test H2 üzerinde, PostgreSQL yarış davranışını ayrıca ölçmeliyim” demek;
-olmayan bir garanti vermekten daha doğru bir mühendislik açıklamasıdır.
+Kanıtı ölçtüğümüz kapsamda anlatıyoruz: H2 iş kuralı testi, gerçek PostgreSQL kitap ekleme yarışı ve
+iki çalışan uygulamanın sonlu karşılaştırması farklı güvenceler verir. Birini diğerinin yerine saymıyoruz.
 
 
 ## 16. Kaynaktaki her alanı neden birebir taşımadık?
@@ -243,3 +243,23 @@ Ayrıca kaynak `IDataResult<T>` sarmalayıcısı ile Java HTTP yanıtı birebir 
 Java'da başarılı DTO, 201/200/204 ve hatada ProblemDetail var. İş davranışını taşımak ile eski istemciye
 wire-format uyumluluğu sağlamak ayrı gereksinimlerdir. Mevcut görevde eski C# frontend'ini Java API'sine
 hiç değiştirmeden bağladığımız iddiasında değiliz; yeni Thymeleaf ekranlarını bağladık.
+
+## 17. Aynı kod Mac'te geçerken Linux'ta neden iki test başarısız oldu?
+
+**Locale/collation:** Büyük-küçük harf eşleştirmesi yalnızca görünüşle ilgili değildir; tekrar başlık kuralını
+etkiler. `kitap` ile `KİTAP` için örtük IgnoreCase davranışına güvenmek taşınabilir bir sözleşme olmadı.
+Kitap kontrolünde de yazar/kategoriyle aynı `translate('Iİı','iii') + lower` kuralı açıkça kullanılıyor.
+Bedeli fonksiyonlu karşılaştırmaların normal metin indeksinden doğrudan yararlanamayabilmesi ve bazı
+Türkçe başlıkların bilinçli olarak aynı kabul edilmesi. Büyük ölçekte normalize anahtar/uygun indeks düşünülebilir;
+bu çalışma mevcut veriye yeni unique constraint eklemiyor ve tüm Unicode kurallarını eşitlemiyor.
+
+**Temporal precision (zaman hassasiyeti):** Java LocalDateTime nanosaniye taşıyabilir; PostgreSQL
+şemamızdaki TIMESTAMP(6) mikrosaniye saklar. Bellekteki henüz yuvarlanmamış değerle DB'den okunan
+karşılaştırılırsa uygulama tarihi değiştirmese de test yanlış alarm verebilir. Testi toleransı büyüterek
+geçirmedik; güncellemeden önce DB'den okuduğumuz tarih ile güncelleme sonrasını karşılaştırdık.
+Bu, kalıcı değerin korunmasını test eder. İki ayrı DB'nin oluşturma zamanlarını birebir eşitlemeye çalışmıyoruz.
+
+**Davranışın kaynağı:** Controller'da veri hazırlanması ekranda mutlaka gösterildiği anlamına gelmez.
+Kaynak ilişkili kitapları hesaplıyor ama Razor view göstermiyor. Runtime kontrolünde bunu fark ettik;
+Java'daki sunumu kaynakta zaten varmış gibi raporlamadık. Dönüşümde UI, servis ve kalıcı veri kanıtları
+birlikte incelenmeli. Ayrıntılar: `runtime-comparison-evidence.md`.

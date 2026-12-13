@@ -52,9 +52,12 @@ Test yalnızca localhost/127.0.0.1 üzerinde library_concurrency_* adlı DB'leri
 
 ## Sonuç ve sınır
 
-Mevcut transaction/temizlik/hata çevirme kodu bu yarışı geçti; üretim kodu değişmedi.
+İlk koşuda mevcut transaction/temizlik/hata çevirme kodu bu yarışı geçti. Daha sonra #10 Linux
+doğrulamasında başlık kontrolüne açık Türkçe harf eşlemesi eklendi; aynı PostgreSQL testi yeniden çalıştırıldı ve geçti.
 SERIALIZABLE işlemleri sıraya koyan bir mutex değildir: veritabanı bazı çakışmaları reddeder.
 409 alan istemci yeniden deneyebilir; otomatik yeniden deneme eklenmedi. Kimlik dizilerinde boşluk olması normaldir.
 
 Bu bir yük veya performans testi değildir. Kitap güncelleme/silme yarışları, farklı kitaplarla aynı
 yazarın eş zamanlı oluşturulması ve süreç çökmesi sonrası dosya uzlaştırması bu testin kapsamı değildir.
+
+Son güncel normal test koşusu: 110 başarılı, özel PostgreSQL testi ayrı (111 toplam / 1 skipped). Önceki 109 sayısı yeni harf eşleme testi eklenmeden önceki koşudur.

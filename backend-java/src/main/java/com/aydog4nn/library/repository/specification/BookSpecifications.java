@@ -35,6 +35,14 @@ public final class BookSpecifications {
         };
     }
 
+    public static Specification<Book> nonDeletedWithTitle(String title) {
+        return (root, query, builder) -> builder.and(
+                builder.isFalse(root.get("deleted")),
+                builder.equal(TextComparison.folded(builder, root.get("title")),
+                        TextComparison.folded(builder, builder.literal(title)))
+        );
+    }
+
     // Türkçe I/İ/ı/i harfleri karşılaştırmadan önce tek bir "i" harfine katlanır.
     // Bu harflerin eşleşmesi sabitlenir; bütün Unicode/collation davranışları eşdeğer olmaz.
     private static final String TURKISH_I_VARIANTS = "Iİı";

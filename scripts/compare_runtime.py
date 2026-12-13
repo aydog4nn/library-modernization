@@ -179,9 +179,16 @@ def run():
         check(status == 200 and LONG_TEXT.strip() in html.unescape(body), 'C# long Unicode text lost')
         check(detail['description'] == LONG_TEXT, 'Java long Unicode text lost')
         check(detail['author']['firstName'] == 'Yaşar' and detail['category']['name'] == 'Roman', 'Detail relations differ')
-        check('Ortak Kitap B' in html.unescape(body), 'C# related book missing')
-        check([row['title'] for row in detail['relatedBooks']] == ['Ortak Kitap B'], 'Java related book differs')
-    recorded('Detay, ilişkili kitaplar ve 255/2000 karakteri aşan Türkçe metin', details)
+    recorded('Detay ve 255/2000 karakteri aşan Türkçe metin', details)
+
+    def related_display():
+        _, body, _ = request(SOURCE, '/Books/Details/' + str(ids['a'][0]))
+        detail = api('/api/books/' + str(ids['a'][1]))
+        # The source controller computes RelatedBooks but its Razor view never renders them.
+        check('Ortak Kitap B' not in html.unescape(body), 'Source related-book presentation changed')
+        check([row['title'] for row in detail['relatedBooks']] == ['Ortak Kitap B'], 'Java related-book payload differs')
+    recorded('İlişkili kitapların sunulması', related_display, 'bilinçli arayüz farkı',
+             'Kaynak controller hesaplar fakat Razor ekranı göstermez; Java API ilişkili kitapları sunar.')
 
     def searching():
         for field, value in [('SearchTerm', 'Ortak Kitap'), ('SearchTerm', 'Yaşar'), ('SearchTerm', 'Ortak açıklama'),

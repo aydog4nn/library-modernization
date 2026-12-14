@@ -1,10 +1,12 @@
 # C# uygulamasının akışları ve iş kuralları
 
+Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
+
 İlgili iş: [#3](https://github.com/aydog4nn/library-modernization/issues/3).
 
 Bu belge, Java dönüşümünde hangi davranışların korunacağını ve hangilerinin ayrıca kararlaştırılacağını takip etmek için hazırlandı. Kaynak inceleme noktası: `be1684a`. C# uygulaması bu incelemede çalıştırılmadı; aşağıdaki bulgular kod okumasına dayanıyor. Mevcut Mac ortamında `dotnet` komutu bulunamadı.
 
-**Durum (13 Aralık 2026):** Kaynak uygulamanın statik akış analizi tamamlandı. Java karşılıkları uygulandı ve test edildi. Kaynak C# uygulamasını çalıştırarak karşılaştırma bekliyor; bu belge tek başına uçtan uca eşdeğerlik kanıtı değildir. Güncel karşılaştırma: [davranış matrisi](behavior-comparison.md).
+**Güncel durum:** İlk analiz statik kod incelemesiydi. Daha sonra kaynak C# + SQL Server ve Java + PostgreSQL çalıştırılarak 13 ortak senaryo grubu karşılaştırıldı ve geçti. Analiz ile runtime kanıtı ayrı adımlardır: [sonuçlar](runtime-comparison-evidence.md).
 
 ## 1. Yapı ve veri ilişkileri
 

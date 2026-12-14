@@ -1,5 +1,7 @@
 # Kategori yönetimi — issue #8
 
+Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
+
 Branch: `feature/author-category-management`. Yazar yönetimi ve fotoğraf akışı: [yazar notları](author-management.md).
 
 ## API
@@ -26,7 +28,7 @@ I, İ, ı → i → lower() → eşitlik karşılaştırması
 
 Oluşturma, güncelleme ve kitap oluştururken mevcut kategoriyi bulma aynı specification'ı kullanır. Kategori yönetiminde tekrar ad reddedilir; kitap eklemede mevcut kategori yeniden kullanılır. Karşılaştırma için yapılan dönüşüm saklanan/gösterilen adı değiştirmez.
 
-Bu bir iş kuralı tercihidir: `Ilık` ve `ilik` aynı kabul edilir. Bütün Unicode/aksan eşitliklerini çözmez; diğer harflerin küçültülmesi DB dil kurallarına bağlı olabilir. Kaynak SQL Server collation davranışıyla birebir eşitlik garanti edilmez. Kitap başlığı ve yazar adı tekrar kontrolleri bu değişiklikle dönüştürülmedi.
+Bu bir iş kuralı tercihidir: `Ilık` ve `ilik` aynı kabul edilir. Bütün Unicode/aksan eşitliklerini çözmez; diğer harflerin küçültülmesi DB dil kurallarına bağlı olabilir. Kaynak SQL Server collation davranışıyla birebir eşitlik garanti edilmez. İlk kategori değişikliğinde kitap başlığı karşılaştırması ayrıydı; güncel sürümde yazar/kategori ve kitap başlığı tekrar kontrolü açık harf katlaması kullanır.
 
 **Maliyet:** Sorguda sütuna fonksiyon uygulanması sıradan bir ad indeksinin kullanımını zorlaştırabilir. Veriler büyüdüğünde normalize edilmiş sütun/uyumlu fonksiyonel indeks değerlendirilmeli. Mevcut veride bu yeni kurala göre zaten eşit olan iki aktif kayıt varsa otomatik birleştirme veya silme yapılmaz; mevcut kategori seçimi `id ASC` ile belirlenir. Yeni eklemeler kontrol edilir. DB düzeyinde normalize-ad unique kısıtı henüz yok; yazma işlemleri `SERIALIZABLE` kullanır. Gerçek eş zamanlılık testleri bekliyor.
 

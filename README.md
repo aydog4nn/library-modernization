@@ -8,6 +8,8 @@ Bu README, dönüşümün ana raporudur: kaynak/hedef mimariyi, önemli kararlar
 
 **13 Aralık 2026 doğrulaması:** Linux x64 üzerinde **110 Java testi**, kaynak C# ile Java arasında **13 karşılaştırma grubu** ve ayrıca gerçek PostgreSQL'de **5 çakışan kitap ekleme turu** geçti. [Başarılı çalışma zamanı karşılaştırması](https://github.com/aydog4nn/library-modernization/actions/runs/49149905087).
 
+**Birleşik teslim belgesi:** [Süreç ve teknik rapor](docs/teslim-raporu.md) | [Mail eki için PDF](docs/teslim-raporu.pdf). Kaynak analizi, yapay zeka desteğinin rolü, gerçek geliştirme sırası, issue/PR takibi, mimari kararlar, diyagramlar, test sonuçları ve terimler birlikte anlatılır. Medium taslağı dahil değildir.
+
 ## 1. Teslim kapsamı ve dönüşüm yöntemi
 
 Çalışan uygulamada kitap/yazar/kategori ekleme, listeleme, detay, güncelleme ve soft delete; mevcut/yeni ilişki seçimi; arama/filtre/sayfalama; kitap kapağı ve yazar fotoğrafı yükleme/değiştirme bulunuyor. Türkçe Thymeleaf ekranları aynı iş servislerine bağlı.

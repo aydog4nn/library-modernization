@@ -1,0 +1,2 @@
+# PDF reports are reviewed as documents rather than line-based source diffs.
+*.pdf binary

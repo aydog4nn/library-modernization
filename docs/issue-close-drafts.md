@@ -1,5 +1,7 @@
 # Issue takibi ve kapanış taslakları
 
+Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
+
 13 Aralık 2026 GitHub kontrolü (PR #23 merge ve kullanıcı kapanışlarından sonra güncellendi). Bunlar yerel taslaklardır; GitHub'a yorum gönderilmedi ve issue kapatılmadı.
 Yorumları kendi incelemenizden ve ilgili PR merge edildikten sonra kullanın. Yeni PR açıklamasında
 `Refs #1, #6, #7, #8, #9, #10, #11` kullanılabilir; `Closes` otomatik kapanışı özellikle kullanılmıyor.

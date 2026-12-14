@@ -1,5 +1,7 @@
 # Yerel PostgreSQL ortamı
 
+Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
+
 İlgili iş: [#4](https://github.com/aydog4nn/library-modernization/issues/4). Karar gerekçesi: [ADR 001](adr/001-postgresql-development-database.md).
 
 ## Ortam seçimi

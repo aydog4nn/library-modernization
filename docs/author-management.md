@@ -1,5 +1,7 @@
 # Yazar yönetimi — issue #8
 
+Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
+
 ## Mevcut kapsam
 
 `/api/authors` altında oluşturma/listeleme; `/{id}` altında detay, güncelleme ve soft delete eklendi. Oluşturma ve güncelleme JSON veya multipart kabul eder. Multipart'ta `author` parçası `application/json`, isteğe bağlı `photo` parçası resimdir. İstemci DTO'dan doğrudan dosya yolu değiştiremez.
@@ -36,7 +38,7 @@ Klasör `library.author-photo-directory` ile ayarlanır; `LIBRARY_AUTHOR_PHOTO_D
 Resim okuması `MediaQueryService` üzerinden görünür kaydın yalnızca dosya yolunu sorgular; entity veya ilişkili kitaplar yüklenmez. Dosya adı/klasör sınırı, symlink ve boyut kontrolleri ortak saklama uygulamasında yapılır. `no-cache, private` ve içerik ETag'i kullanılır. Görünürlük her istekte yeniden kontrol edilir; aynı içerikte 304 gövde indirmesini azaltır. Kullanıcı/rol yetkilendirmesi ayrıca ele alınmalıdır.
 
 ```text
-Yeni fotoğrafı doğrula → transaction içinde kaydet ve yazarı güncelle → DB commit
+Yeni fotoğrafı doğrula → ön kontrol → dosyayı DB transaction dışında hazırla → transaction içinde yazarı yeniden kontrol et/güncelle → DB commit
     ├── başarılı → önceki fotoğrafı temizle
     └── başarısız → yeni fotoğrafı temizle, önceki dosyayı koru
 ```

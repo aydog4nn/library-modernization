@@ -6,7 +6,8 @@
 Yorumlar GitHub bağlantısından okundu. İlk tarayıcı bağlantısı başarısız oldu; ardından Chrome oturumunda #22 yorumları ve güncel katalog ayrıca doğrulandı.
 
 Bu belge Graphify'nin yeni commit'i tekrar inceleyip onayladığı anlamına gelmez.
-Yerel arayüz/inceleme değişiklikleri henüz push edilmedi; botun eski notu/puanı GitHub'da aynı durabilir.
+Düzeltmeler teslim/test dalına push edildi; bu kayıt botun güncel commit'i yeniden onayladığı veya
+eski notunun/puanının değiştiği iddiası değildir. Güncel birleşik anlatım: [README](../README.md).
 
 ## Düzeltmeler
 
@@ -28,7 +29,8 @@ kullanılmayan hazırlanmış fotoğrafın temizliği ayrıca simüle edildi.
 
 Graphify'nin “SERIALIZABLE bütün okunan satırları kilitli tutar” açıklamasını PostgreSQL için evrensel
 kabul etmedik. Doğrulanan sorun transaction/bağlantının I/O boyunca açık kalmasıydı; SSI'nin ayrıntısı
-ve gerçek yarış davranışı PostgreSQL üzerinde ayrıca test edilmeli.
+ve yarış davranışı sağlayıcıya göre değerlendirilir. Sonraki #6 doğrulamasında gerçek PostgreSQL
+kitap ekleme yarışı beş çiftle geçti; diğer akışlar için aynı güvence genellenmiyor.
 
 ## Korunan tercihler / varsayımsal uyumluluk
 
@@ -63,4 +65,6 @@ ayrıca güvenlik/dağıtım tasarımı gerektirir. Mevcut sürüm yerel değerl
 - İlişki/silme/tekrar kuralları korunurken dosya sırası, metin normalizasyonu ve sayfalama bilinçli değişti.
 
 Kaynak kodu değiştirmedik. Yerel fark denetimi `UI.Web`, `Core`, `Business`, `Data`, `Utilities` ve lisans
-üzerinde değişiklik olmadığını kontrol eder. Çalışan C#'a karşı tam davranış eşdeğerliği henüz kanıtlanmadı.
+üzerinde değişiklik olmadığını kontrol eder. Sonraki #10 doğrulamasında çalışan kaynak C# + SQL Server
+ile Java + PostgreSQL arasında 13 senaryo grubu geçti; tüm girdiler için tam eşdeğerlik iddiası yok.
+[Runtime kanıtı](runtime-comparison-evidence.md).

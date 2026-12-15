@@ -1,12 +1,14 @@
 # Projede geçen terimler
 
+Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
+
 Terimi ezberlemek yerine şu sırayla anlat: neyi çözüyor → bizde nerede → bedeli ne?
 
 | Terim | Bizde ne demek? | Kod / dikkat noktası |
 | --- | --- | --- |
 | Modernizasyon | Davranışı anlayarak uygulamayı yeni ekosistemde yeniden kurmak | Dil, framework, veritabanı ve ekran birlikte değişiyor |
 | Davranış eşdeğerliği / behavioral parity | Aynı girdide iş açısından aynı sonuç | Kod benzemesi veya derlenmesi bunu kanıtlamaz |
-| Characterization test | Eski sistemin mevcut davranışını testle kayıt altına almak | Kaynak runtime testi yapılmadığı için mevcut Java testlerine topluca bu adı vermiyoruz |
+| Characterization test | Eski sistemin mevcut davranışını testle kayıt altına almak | Kaynak davranışı runtime karşılaştırmasında kayıt altına alındı; bütün Java testlerini topluca bu adla adlandırmıyoruz |
 | Katmanlı mimari / layered architecture | Sunum, iş kuralı ve kalıcılık sorumluluklarını ayırmak | controller → service → repository |
 | Monolit | Tek uygulama olarak derlenen/dağıtılan sistem | Paket adı service olan sınıflar mikroservis değildir |
 | MVC | İstek kontrolü, veri/model ve görünümün ayrılması | PageController + DTO + Thymeleaf |

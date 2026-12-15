@@ -1,5 +1,7 @@
 # Kitap güncelleme ve soft delete
 
+Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
+
 İlgili iş: [#7](https://github.com/aydog4nn/library-modernization/issues/7). Tarih: 2026-12-11.
 
 ## Mimari ve kurallar
@@ -20,7 +22,7 @@ Güncelleme DTO'su yalnızca başlık, yayın yılı, mevcut yazar/kategori kiml
 - Güncellemede başlık/yıl/ilişkiler zorunlu. Yıl 1800 ile mevcut yıl arasında olmalı.
 - Seçilen yazar ve kategori mevcut, aktif ve silinmemiş olmalı.
 - Tekrar başlık kontrolünde kitabın kendi kimliği dışlanır; silinmemiş başka kitapla çakışma `409`. Pasif ama silinmemiş kitap da tekrarı engeller.
-- Başlık kenarlarındaki boşluklar temizlenir. Aramanın `I/İ/ı/i` katlama davranışı ile repository'nin `IgnoreCase` tekrar kontrolü aynı mekanizma değildir; dilsel eşitliklerinin aynı olduğu varsayılmamalı.
+- Başlık kenarlarındaki boşluklar temizlenir. Kitap başlığında tekrar kontrolü de açık `translate + lower` I/İ/ı/i eşlemesini kullanır; diğer Unicode/collation kurallarının bütünüyle eşit olduğu varsayılmaz.
 - PUT düzenlenebilir alanları birlikte ister. `description=null` veya açıklamanın gönderilmemesi mevcut açıklamayı temizler. PATCH uygulanmadı.
 - Soft delete `deleted=true`, `active=false` yapar. Yazar/kategori ve kapak korunur. FK cascade tetiklenmez; SQL DELETE yapılmaz.
 
@@ -29,9 +31,11 @@ Güncelleme DTO'su yalnızca başlık, yayın yılı, mevcut yazar/kategori kiml
 ```text
 İstek ve yeni resim doğrulanır
     ↓
-Transaction: kitap, başlık ve ilişki kontrolleri
+Ön kontrol: kitap, başlık ve ilişkiler
     ↓
-Yeni dosya kaydedilir, kitap yeni dosyaya bağlanır
+Yeni dosya DB transaction dışında hazırlanır
+    ↓
+Transaction: kurallar tekrar kontrol edilir, kitap yeni dosyaya bağlanır
     ↓
 DB commit
     ├── Başarılı → eski dosya silinir

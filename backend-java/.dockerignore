@@ -1,0 +1,6 @@
+# Only build inputs enter the context: no .env, target/, uploads, or editor files.
+**
+!Dockerfile
+!pom.xml
+!src/
+!src/**

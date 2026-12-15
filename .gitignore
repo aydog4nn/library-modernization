@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local Docker Compose configuration; keep the template versioned.
+.env.docker
+.env.docker.*
+!.env.docker.example

@@ -418,3 +418,5 @@ Kod okuma sırası: `LibraryPageController → BookQueryServiceImpl → BookRepo
 - [Medium yazısı taslağı](docs/medium-draft.md): yayımlanmamış, ayrıca gözden geçirilecek anlatım
 
 Bu README güncel teslim özetidir. Tarihli ara çalışma notları önceki durumu anlatabilir; iddia edilen bir özelliğin kanıtı için ilgili kod, test ve çalışma bağlantısı birlikte okunmalıdır.
+
+Docker inceleme notu: Mevcut verileri koruyarak parola değiştirme komutu ve aynı makinede birden fazla kopyayı ayrı proje/port ile çalıştırma örneği [Docker yönergesinde](docs/docker-run.md) açıklanmıştır.

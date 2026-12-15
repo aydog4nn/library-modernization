@@ -19,7 +19,6 @@ services:
     build:
       context: ./backend-java
       dockerfile: Dockerfile
-    image: library-modernization:demo
     environment:
       DB_URL: jdbc:postgresql://db:5432/library_modernization
       DB_USERNAME: library_demo

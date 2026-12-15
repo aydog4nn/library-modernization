@@ -56,7 +56,11 @@ jobs:
         run: |
           export LIBRARY_DB_PASSWORD="rotated_demo_quote'and_backslash\value"
           docker compose up -d --no-deps --force-recreate db
-          until docker compose exec -T db pg_isready -U library_demo -d library_modernization; do sleep 1; done
+          for attempt in $(seq 1 60); do
+            if docker compose exec -T db pg_isready -U library_demo -d library_modernization; then break; fi
+            sleep 1
+          done
+          docker compose exec -T db pg_isready -U library_demo -d library_modernization
           if docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT 1"'; then
             echo 'Unexpected authentication success before rotation' >&2
             exit 1

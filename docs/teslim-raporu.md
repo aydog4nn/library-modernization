@@ -18,7 +18,7 @@ Kaynak projeyi referans alıp C# katmanlarını ve MIT lisansını korudum; Java
 
 Bu rapor; kaynak analizini, geliştirme sırasını, mimari tercihleri, iş kurallarını, yaptığım iyileştirmeleri, kabul ettiğim maliyetleri ve gerçek test sonuçlarını bir araya getiriyor. Medium yazısı taslağını rapora dahil etmedim. Tekrarlayan açıklamaları birleştirdim; tarihli ara notlardaki eski test sayılarını güncel sonuç gibi taşımadım.
 
-Son doğrulama 13 Aralık 2026'da yapıldı: Linux x64 üzerinde 110 Java testi geçti; kaynak C# + SQL Server ile Java + PostgreSQL arasında 13 senaryo grubu geçti. Gerçek PostgreSQL'de beş çakışan kitap ekleme çifti ayrıca çalıştırıldı. 15 Aralık'taki bu anlatım revizyonunda uygulama kodu değiştirilmedi; yeni bir uygulama testi çalıştırılmadı.
+İşlevsel C#/Java karşılaştırması 13 Aralık 2026'da yapıldı: Linux x64 üzerinde 110 Java testi, kaynak C# + SQL Server ile Java + PostgreSQL arasında 13 senaryo grubu ve ayrı PostgreSQL'de beş çakışan kitap ekleme çifti geçti. 15 Aralık'ta eklediğim Docker/Compose demosu da ayrıca doğrulandı: imaj içindeki 110 test, 10 API/medya akışı ve container yeniden oluşturma sonrası DB/görsel kalıcılığı geçti. C# karşılaştırması bu paketleme eklemesiyle yeniden çalıştırılmış gibi sunulmuyor.
 
 ## 2. Yapay zekayı nerede ve nasıl kullandım?
 
@@ -87,6 +87,10 @@ Disk yazımını açık transaction dışına aldım; yayın yılına ortak Cloc
 ### 3.14 Belgeleri ve teslim anlatımını birleştirdim
 
 Ayrı teknik raporları önce README'de birleştirdim; ardından bu dosyada süreci kendi anlatımımla ve teknik kanıtlarıyla topladım. Eski 48/63/86/96/109 test sayıları geliştirme sırasındaki ara sonuçlardı; son normal Java koşusu 110 başarılıdır. Belge düzenlemesini yeni test çalışması gibi göstermedim. Medium taslağı bu teknik teslim belgesinin parçası değil.
+
+### 3.15 Teslimin çalıştırılmasını Docker ile kolaylaştırdım
+
+İnceleyicinin ayrıca Java, Maven ve PostgreSQL kurmadan hedef uygulamayı çalıştırabilmesi için multi-stage Dockerfile ve Compose ekledim. Kaynak C#'ı değiştirmedim; bu adımı üretim dağıtımı olarak sunmadım. Docker bu Mac'te açılamadığı için Linux x64 üzerinde imaj build'i, gerçek API/medya akışları, root olmayan app kullanıcısı ve volume kalıcılığını test ettim. Bu ekleme maliyet olarak imaj indirme/build süresi ve Docker disk/RAM kullanımı getiriyor.
 
 ## 4. Süreç ve iş takibinin özeti
 
@@ -381,6 +385,7 @@ Ayrıntı: [inceleme değerlendirmesi](review-findings.md), [teknik nüanslar](t
 | Kanıt | Gerçek sonuç | Sınırı |
 | --- | --- | --- |
 | Linux x64 / Java 21 Maven verify | **110 geçti; 0 hata; 111 toplamdan 1 özel PG testi atlandı; JAR üretildi** | Normal DB testleri H2; PG testinin atlanması burada geçmesi anlamına gelmez |
+| Docker Compose - 15 Aralık | **110 Java testi, 10 API/medya grubu, UID 10001 ve container yeniden oluşturmada veri/dosya kalıcılığı geçti** | Linux AMD64; ARM yerel testi veya üretim dağıtımı değil |
 | Ayrı PostgreSQL 18.1 testi | **1 test içinde 5 çakışan çift + 5 tekrar, fiziksel satır ve dosya kontrolü geçti** | Kitap ekleme yarışı; yük/diğer yazma yarışları değil |
 | C# + SQL Server / Java + PostgreSQL | **13/13 grup geçti**, gerçek HTTP istekleri ve fiziksel DB karşılaştırması | Sonlu senaryo kümesi; tüm girdiler için biçimsel eşdeğerlik değil |
 | Yerel Java JAR + PostgreSQL smoke | **10 akış grubu geçti** | Test kendi kayıtlarını soft delete eder; fiziksel veri aktarımı/temizlik değil |
@@ -450,7 +455,31 @@ python3 scripts/test_postgres_concurrency.py --pg-bin /Applications/Postgres.app
 
 `psql` PATH'teyse `--pg-bin` gerekmez. Script yerel DB/rol oluşturabilen kullanıcı ister, kendi rastgele test DB'sini/kısıtlı kullanıcısını oluşturup kaldırır; uygulamanın .env dosyasını kullanmaz. Özel test normal H2 koşusunda isteğe bağlıdır.
 
-C#/Java karşılaştırmasının bağımlılıkları ve tetikleme kapsamı [verification/README.md](../verification/README.md), otomasyonu [runtime-comparison.yml](../.github/workflows/runtime-comparison.yml) içindedir. Ubuntu x64 runner, .NET 8/Java 21 ve geçici SQL Server/PostgreSQL kullanılır. Workflow 20 dakika ile sınırlı, repo izni `contents: read`; test dalındaki ilgili push'lar veya workflow kullanılabilir olduğunda elle çalıştırma içindir. Bu service container'lar Java uygulamasının üretim için containerize edildiği anlamına gelmez.
+C#/Java karşılaştırmasının bağımlılıkları ve tetikleme kapsamı [verification/README.md](../verification/README.md), otomasyonu [runtime-comparison.yml](../.github/workflows/runtime-comparison.yml) içindedir. Ubuntu x64 runner, .NET 8/Java 21 ve geçici SQL Server/PostgreSQL kullanılır. Workflow 20 dakika ile sınırlı, repo izni `contents: read`; test dalındaki ilgili push'lar veya workflow kullanılabilir olduğunda elle çalıştırma içindir. Bu karşılaştırma service container'ları üretim dağıtımı değildir. Sonradan eklenen yerel Java Docker/Compose demosu ayrı doğrulandı.
+
+### Docker Compose ile yerel çalıştırma
+
+Java hedefi ve PostgreSQL'i Docker ile açmak için depo kökünden:
+
+```sh
+cp .env.docker.example .env.docker
+# Demo parolasını .env.docker içinde belirleyin.
+docker compose --env-file .env.docker up --build -d --wait
+```
+
+Adres `http://127.0.0.1:18088`. Maven/JDK yalnız build aşamasında, JRE ve JAR son imajda bulunur. App UID 10001 ile çalışır; DB hazır olmadan başlamaz ve gerçek kitap API'siyle sağlık kontrolü yapılır. Host'a yalnız uygulama portu loopback üzerinden açılır. DB ve yüklenen dosyalar named volume'larda kalır; normal `down` bu verileri silmez.
+
+```mermaid
+flowchart LR
+    Host[Tarayıcı: 127.0.0.1:18088] --> App[Java 21 JRE / app]
+    App -->|db:5432| DB[PostgreSQL 18]
+    App --> Upload[(uploads volume)]
+    DB --> Data[(db-data volume)]
+```
+
+15 Aralık [Docker CI koşusunda](https://github.com/aydog4nn/library-modernization/actions/runs/49595790658) 110 Java testi ve 10 smoke grubu geçti. Container'lar volume'lar korunarak kaldırılıp yeniden oluşturuldu; fiziksel satır toplamı ve dosya SHA-256 listeleri değişmedi. Bu, Linux AMD64 kanıtıdır; ARM yerel testi veya üretim kurulumu değildir. C# için önceki karşılaştırma düzeni ayrı kalır.
+
+İmajlar ve bağımlılıklar ilk çalıştırmada indirilir; yerel `.env.docker` Git/build context dışında tutulur. Bu yerel demoda app resmi Postgres imajının bootstrap DB rolünü kullanır; üretim için migration/runtime rol ayrımı gerekir. Base image digest sabitlemesi, secret manager, kullanıcı/rol sistemi ve üretim dağıtımı eklenmedi. [Docker kararları ve sınırlar](docker-run.md).
 
 ### Ekranlar ve API
 
@@ -469,7 +498,7 @@ C#/Java karşılaştırmasının bağımlılıkları ve tetikleme kapsamı [veri
 - **Kalıcılık:** Gerçek SQL Server verisi aktarılmadı; mevcut kayıt/identity koruma ve cutover/rollback planı bu teslimde yok. Görsel ve DB ortak atomik transaction değil; kalıcı dosya uzlaştırması yok.
 - **Ölçek:** Yük testi, tüm güncelleme/silme yarışları ve büyük katalog ölçümleri yapılmadı. Yazar/kategori listesi ve filtre seçenekleri henüz sayfalı değil. Fonksiyonlu metin araması ve OFFSET maliyetleri izlenmeli.
 - **Ürün modeli:** Çok yazarlı kitap, ödünç/iade, geri alma ekranı, kullanıcı yönetimi ve tam audit eklenmedi. Kaynakla ilgisiz özellikleri dönüşüm kapsamına karıştırmadım.
-- **İşletim:** Uygulama Docker imajı, üretim deployment'ı, yedekleme/geri yükleme, merkezi log/metric ve operasyonel izleme bu çalışmanın tamamlanmış parçası değil.
+- **İşletim:** Yerel Docker imajı ve Compose demosu eklendi/test edildi. Üretim deployment'ı, yedekleme/geri yükleme, merkezi log/metric ve operasyonel izleme kapsam dışında.
 
 Yeni teknoloji eklemeden önce ihtiyacı, alternatifini, mimarideki yerini, yokluğunda ne olacağını ve getireceği işletim/öğrenme maliyetini değerlendirmek gerekir. Bu uygulamada tek süreçli yapıyı korumak bu nedenle bilinçli seçimdir.
 
@@ -518,6 +547,7 @@ Aşağıdaki belgelerden aynı konuyu anlatan kısımları tek yerde topladım; 
 | postgresql-concurrency.md | Gerçek çakışma düzeni, fiziksel satır/dosya kontrolleri ve yarış kapsamı |
 | runtime-comparison-evidence.md | SQL Server/C# ile PostgreSQL/Java arasında 13 grubun gerçek sonuçları |
 | backend-java/README.md / verification/README.md | API, yerel kurulum, smoke/race testi ve Linux karşılaştırma düzeni |
+| docker-run.md | Sonradan eklenen yerel Docker/Compose düzeni, gerçek container testi ve volume kalıcılığı |
 | terminology.md | Dönüşümde öğrendiğim ve üzerinde durduğum konuların uygulama karşılıkları; temel kavram sözlüğü kısaltıldı |
 | issue-close-drafts.md | İş takibi, issue/PR ayrımı ve kapanışta kanıt/sınır belirtme yöntemi |
 
@@ -543,4 +573,4 @@ Bu incelemeleri kodda yaptığım seçimlerle, değerlendirdiğim alternatiflerl
 
 Teslimim; kaynağı korunmuş C# uygulaması, çalışan Java karşılığı, yerel kurulum bilgileri, otomatik testler, gerçek DB doğrulamaları ve karar/kanıt raporlarıdır. Kaynak ve hedefi birlikte inceleyen kişi yalnızca benzer dosya adlarını değil, aynı isteğin kabul/ret davranışını ve kalıcı yan etkilerini karşılaştırabilir.
 
-110 normal test, gerçek PostgreSQL yarış testi ve 13 grup karşılaştırması güçlü bir kontrol kümesidir; tüm girişler için hatasızlık veya üretime hazırlık garantisi değildir. Gerçek veri aktarımı, kullanıcı/rol sistemi, uygulama container imajı, üretim dağıtımı, yedekleme ve gözlemleme bu sürümün tamamlanmış özelliği değildir.
+110 normal test, gerçek PostgreSQL yarış testi ve 13 grup karşılaştırması güçlü bir kontrol kümesidir; tüm girişler için hatasızlık veya üretime hazırlık garantisi değildir. Yerel Java Docker imajı/Compose demosu sonradan eklenip test edildi. Gerçek veri aktarımı, kullanıcı/rol sistemi, üretim dağıtımı, yedekleme ve gözlemleme kapsam dışında kaldı.

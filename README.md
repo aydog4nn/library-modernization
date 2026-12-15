@@ -6,9 +6,19 @@ Java/Spring Boot ile backend geliştirme deneyimimle, mevcut bir C# kütüphane 
 
 Bu README, dönüşümün ana raporudur: kaynak/hedef mimariyi, önemli kararları, davranış farklarını, doğrulama kapsamını ve kalan sınırları tek başına açıklar. Ayrıntılı raporlar ve kod bağlantıları ilgili bölümlerde yer alır.
 
-**13 Aralık 2026 doğrulaması:** Linux x64 üzerinde **110 Java testi**, kaynak C# ile Java arasında **13 karşılaştırma grubu** ve ayrıca gerçek PostgreSQL'de **5 çakışan kitap ekleme turu** geçti. [Başarılı çalışma zamanı karşılaştırması](https://github.com/aydog4nn/library-modernization/actions/runs/49149905087).
+**İşlevsel karşılaştırma - 13 Aralık 2026:** Linux x64 üzerinde **110 Java testi**, kaynak C# ile Java arasında **13 karşılaştırma grubu** ve ayrıca gerçek PostgreSQL'de **5 çakışan kitap ekleme turu** geçti. [Başarılı çalışma zamanı karşılaştırması](https://github.com/aydog4nn/library-modernization/actions/runs/49149905087).
 
 **Birleşik teslim belgesi:** [Süreç ve teknik rapor](docs/teslim-raporu.md) | [Mail eki için PDF](docs/teslim-raporu.pdf). Kaynak analizi, yapay zeka desteğinin rolü, gerçek geliştirme sırası, issue/PR takibi, mimari kararlar, diyagramlar, test sonuçları ve dönüşümde derinleştirilen teknik konular birlikte anlatılır. Medium taslağı dahil değildir.
+
+## Docker ile hızlı demo
+
+```sh
+cp .env.docker.example .env.docker
+# .env.docker içindeki LIBRARY_DB_PASSWORD değerini kendi demo parolanızla değiştirin.
+docker compose --env-file .env.docker up --build -d --wait
+```
+
+Adres: **http://127.0.0.1:18088**. Java + ayrı PostgreSQL ve kalıcı DB/görsel volume'ları açılır; host üzerinde Java/Maven/PostgreSQL gerekmez. Bu, kaynak C#'ı değiştiren veya üretim deployment'ı ekleyen bir adım değildir. [Docker kararları, test kapsamı ve durdurma](docs/docker-run.md). 15 Aralık Linux x64 koşusunda imaj build'i, 110 test, 10 container smoke grubu ve DB/görsel kalıcılığı doğrulandı: [kanıt](https://github.com/aydog4nn/library-modernization/actions/runs/49595790658).
 
 ## 1. Teslim kapsamı ve dönüşüm yöntemi
 
@@ -290,6 +300,7 @@ Ayrıntı: [inceleme değerlendirmesi](docs/review-findings.md), [teknik nüansl
 | Kanıt | Gerçek sonuç | Sınırı |
 | --- | --- | --- |
 | Linux x64 / Java 21 Maven verify | **110 geçti; 0 hata; 111 toplamdan 1 özel PG testi atlandı; JAR üretildi** | Normal iş kuralı testleri H2; PG testinin atlanması burada geçmesi anlamına gelmez |
+| Docker Compose - 15 Aralık | **110 Java testi, 10 API/medya grubu, UID 10001 ve container yeniden oluşturmada veri/dosya kalıcılığı geçti** | Linux AMD64; ARM yerel testi veya üretim dağıtımı değil |
 | Ayrı PostgreSQL 18.1 testi | **1 test içinde 5 çakışan çift + 5 tekrar, fiziksel satır ve dosya kontrolü geçti** | Kitap ekleme yarışı; yük/diğer yazma yarışları değil |
 | C# + SQL Server / Java + PostgreSQL | **13/13 grup geçti**, gerçek HTTP istekleri ve fiziksel DB karşılaştırması | Sonlu senaryo kümesi; tüm girdiler için biçimsel eşdeğerlik değil |
 | Yerel Java JAR + PostgreSQL smoke | **10 akış grubu geçti** | Test kendi kayıtlarını soft delete eder; fiziksel veri aktarımı/temizlik değil |
@@ -359,7 +370,7 @@ python3 scripts/test_postgres_concurrency.py --pg-bin /Applications/Postgres.app
 
 `psql` PATH'teyse `--pg-bin` gerekmez. Script yerel DB/rol oluşturabilen kullanıcı ister, kendi rastgele test DB'sini/kısıtlı kullanıcısını oluşturup kaldırır; uygulamanın .env dosyasını kullanmaz. Özel test normal H2 koşusunda isteğe bağlıdır.
 
-C#/Java karşılaştırmasının bağımlılıkları ve tetikleme kapsamı [verification/README.md](verification/README.md), otomasyonu [runtime-comparison.yml](.github/workflows/runtime-comparison.yml) içindedir. Ubuntu x64 runner, .NET 8/Java 21 ve geçici SQL Server/PostgreSQL kullanılır. Workflow 20 dakika ile sınırlı, repo izni `contents: read`; test dalındaki ilgili push'lar veya workflow kullanılabilir olduğunda elle çalıştırma içindir. Bu service container'lar Java uygulamasının üretim için containerize edildiği anlamına gelmez.
+C#/Java karşılaştırmasının bağımlılıkları ve tetikleme kapsamı [verification/README.md](verification/README.md), otomasyonu [runtime-comparison.yml](.github/workflows/runtime-comparison.yml) içindedir. Ubuntu x64 runner, .NET 8/Java 21 ve geçici SQL Server/PostgreSQL kullanılır. Workflow 20 dakika ile sınırlı, repo izni `contents: read`; test dalındaki ilgili push'lar veya workflow kullanılabilir olduğunda elle çalıştırma içindir. Bu karşılaştırma service container'ları üretim dağıtımı değildir. Sonradan eklenen yerel Java Docker/Compose demosu ayrı doğrulandı.
 
 ### Ekranlar ve API
 
@@ -378,7 +389,7 @@ C#/Java karşılaştırmasının bağımlılıkları ve tetikleme kapsamı [veri
 - **Kalıcılık:** Gerçek SQL Server verisi aktarılmadı; mevcut kayıt/identity koruma ve cutover/rollback planı bu teslimde yok. Görsel ve DB ortak atomik transaction değil; kalıcı dosya uzlaştırması yok.
 - **Ölçek:** Yük testi, tüm güncelleme/silme yarışları ve büyük katalog ölçümleri yapılmadı. Yazar/kategori listesi ve filtre seçenekleri henüz sayfalı değil. Fonksiyonlu metin araması ve OFFSET maliyetleri izlenmeli.
 - **Ürün modeli:** Çok yazarlı kitap, ödünç/iade, geri alma ekranı, kullanıcı yönetimi ve tam audit eklenmedi. Kaynakla ilgisiz özellikleri dönüşüm kapsamına karıştırmadım.
-- **İşletim:** Uygulama Docker imajı, üretim deployment'ı, yedekleme/geri yükleme, merkezi log/metric ve operasyonel izleme bu çalışmanın tamamlanmış parçası değil.
+- **İşletim:** Yerel Docker imajı ve Compose demosu eklendi/test edildi. Üretim deployment'ı, yedekleme/geri yükleme, merkezi log/metric ve operasyonel izleme kapsam dışında.
 
 Yeni teknoloji eklemeden önce ihtiyacı, alternatifini, mimarideki yerini, yokluğunda ne olacağını ve getireceği işletim/öğrenme maliyetini değerlendirmek gerekir. Bu uygulamada tek süreçli yapıyı korumak bu nedenle bilinçli seçimdir.
 

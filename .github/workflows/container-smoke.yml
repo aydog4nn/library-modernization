@@ -1,0 +1,69 @@
+name: Docker Compose demo smoke
+on:
+  push:
+    branches: [main, feat/docker-compose-demo]
+    paths:
+      - 'backend-java/Dockerfile'
+      - 'backend-java/.dockerignore'
+      - 'backend-java/pom.xml'
+      - 'backend-java/src/**'
+      - 'compose.yaml'
+      - 'scripts/smoke_java_flow.py'
+      - '.github/workflows/container-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: container-smoke-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # This password belongs only to the disposable CI database.
+      LIBRARY_DB_PASSWORD: disposable_container_smoke_only
+      LIBRARY_HTTP_PORT: '18088'
+      COMPOSE_PROJECT_NAME: library-container-smoke
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate Compose and build the tested Java image
+        run: |
+          docker compose config --quiet
+          docker compose build app
+      - name: Start and verify real API and media flows
+        run: |
+          docker compose up -d --wait --wait-timeout 180
+          python3 scripts/smoke_java_flow.py --base-url http://127.0.0.1:18088
+          test "$(docker compose exec -T app id -u)" = '10001'
+      - name: Verify database and uploads survive container recreation
+        run: |
+          docker compose exec -T db psql -U library_demo -d library_modernization -Atc \
+            'SELECT (SELECT count(*) FROM books) + (SELECT count(*) FROM authors) + (SELECT count(*) FROM categories)' > /tmp/before-count.txt
+          test "$(cat /tmp/before-count.txt)" -gt 0
+          docker compose exec -T app sh -c 'find /app/uploads -type f -exec sha256sum {} \; | sort' > /tmp/before-uploads.txt
+          test -s /tmp/before-uploads.txt
+          docker compose down
+          docker compose up -d --wait --wait-timeout 180
+          docker compose exec -T db psql -U library_demo -d library_modernization -Atc \
+            'SELECT (SELECT count(*) FROM books) + (SELECT count(*) FROM authors) + (SELECT count(*) FROM categories)' > /tmp/after-count.txt
+          diff -u /tmp/before-count.txt /tmp/after-count.txt
+          docker compose exec -T app sh -c 'find /app/uploads -type f -exec sha256sum {} \; | sort' > /tmp/after-uploads.txt
+          diff -u /tmp/before-uploads.txt /tmp/after-uploads.txt
+          curl --fail --silent --output /dev/null http://127.0.0.1:18088/
+      - name: Save container status and logs
+        if: always()
+        run: |
+          mkdir -p artifacts
+          docker compose ps --all > artifacts/compose-status.txt
+          docker compose logs --no-color > artifacts/compose.log
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: container-smoke-${{ github.run_number }}
+          path: artifacts/
+          retention-days: 7
+      - name: Remove this job's disposable containers and volumes
+        if: always()
+        run: docker compose down --volumes --remove-orphans

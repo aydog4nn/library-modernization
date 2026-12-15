@@ -61,7 +61,7 @@ jobs:
             sleep 1
           done
           docker compose exec -T db pg_isready -U library_demo -d library_modernization
-          if docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT 1"'; then
+          if docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT 1"'; then
             echo 'Unexpected authentication success before rotation' >&2
             exit 1
           fi

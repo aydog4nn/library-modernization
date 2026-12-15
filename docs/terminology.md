@@ -1,5 +1,8 @@
 # Projede geçen terimler
 
+Bu dosya geliştirme sırasında tutulmuş genel bir başvuru listesidir; bütün maddelerin bu projede ilk kez öğrenildiği anlamına gelmez. Teslim raporunda temel CRUD/entity/DTO tanımları yerine [dönüşüme özgü inceleme ve öğrenme başlıkları](teslim-raporu.md#21-dönüşüm-sırasında-öğrendiğim-ve-derinleştirdiğim-konular) kullanılır.
+
+
 Güncel birleşik teslim: [süreç ve teknik rapor](teslim-raporu.md) / [PDF](teslim-raporu.pdf). Aşağıdaki tarihli test sayıları ve geliştirme notları ara aşamalara aittir; son kanıt 110 Java testi, 13 runtime grubu ve ayrı PostgreSQL kitap ekleme yarışıdır.
 
 Terimi ezberlemek yerine şu sırayla anlat: neyi çözüyor → bizde nerede → bedeli ne?

@@ -9,6 +9,7 @@ on:
       - 'backend-java/src/**'
       - 'compose.yaml'
       - 'scripts/smoke_java_flow.py'
+      - 'scripts/rotate_demo_db_password.sh'
       - '.github/workflows/container-smoke.yml'
   workflow_dispatch:
 permissions:
@@ -34,7 +35,7 @@ jobs:
       - name: Start and verify real API and media flows
         run: |
           docker compose up -d --wait --wait-timeout 180
-          python3 scripts/smoke_java_flow.py --base-url http://127.0.0.1:18088
+          python3 scripts/smoke_java_flow.py --base-url "http://127.0.0.1:${LIBRARY_HTTP_PORT}"
           test "$(docker compose exec -T app id -u)" = '10001'
       - name: Verify database and uploads survive container recreation
         run: |
@@ -50,7 +51,27 @@ jobs:
           diff -u /tmp/before-count.txt /tmp/after-count.txt
           docker compose exec -T app sh -c 'find /app/uploads -type f -exec sha256sum {} \; | sort' > /tmp/after-uploads.txt
           diff -u /tmp/before-uploads.txt /tmp/after-uploads.txt
-          curl --fail --silent --output /dev/null http://127.0.0.1:18088/
+          curl --fail --silent --output /dev/null "http://127.0.0.1:${LIBRARY_HTTP_PORT}"/
+      - name: Verify password rotation preserves existing data
+        run: |
+          export LIBRARY_DB_PASSWORD="rotated_demo_quote'and_backslash\value"
+          docker compose up -d --no-deps --force-recreate db
+          for attempt in $(seq 1 60); do
+            if docker compose exec -T db pg_isready -U library_demo -d library_modernization; then break; fi
+            sleep 1
+          done
+          docker compose exec -T db pg_isready -U library_demo -d library_modernization
+          if docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT 1"'; then
+            echo 'Unexpected authentication success before rotation' >&2
+            exit 1
+          fi
+          sh scripts/rotate_demo_db_password.sh
+          docker compose exec -T db psql -U library_demo -d library_modernization -Atc \
+            'SELECT (SELECT count(*) FROM books) + (SELECT count(*) FROM authors) + (SELECT count(*) FROM categories)' > /tmp/rotated-count.txt
+          diff -u /tmp/before-count.txt /tmp/rotated-count.txt
+          docker compose exec -T app sh -c 'find /app/uploads -type f -exec sha256sum {} \; | sort' > /tmp/rotated-uploads.txt
+          diff -u /tmp/before-uploads.txt /tmp/rotated-uploads.txt
+          curl --fail --silent --output /dev/null "http://127.0.0.1:${LIBRARY_HTTP_PORT}/api/books?page=1&pageSize=1"
       - name: Save container status and logs
         if: always()
         run: |
@@ -61,7 +82,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: container-smoke-${{ github.run_number }}
+          name: container-smoke-${{ github.run_number }}-${{ github.run_attempt }}
           path: artifacts/
           retention-days: 7
       - name: Remove this job's disposable containers and volumes

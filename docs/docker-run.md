@@ -50,7 +50,26 @@ docker compose --env-file .env.docker down
 
 `down` container/ağı kaldırır, named volume'ları korur. Sonraki `up` aynı proje adıyla mevcut veriyi kullanır. `down --volumes` ise bu demo projesinin DB ve görsellerini de siler; normal durdurma komutu olarak kullanılmaz.
 
-POSTGRES_PASSWORD ilk DB oluşturulurken uygulanır. Mevcut volume varken yalnız `.env.docker` parolasını değiştirmek DB rolünün parolasını döndürmez. Kalıcı veriyi koruyacaksanız parolayı DB tarafında da uygun şekilde değiştirmeniz gerekir.
+### Verileri koruyarak şifre değiştirme
+
+`POSTGRES_PASSWORD` ilk DB oluşturulurken uygulanır. Sonradan `.env.docker` parolasını değiştirirken normal `up` yerine aşağıdaki komutu kullanın:
+
+```sh
+sh scripts/rotate_demo_db_password.sh --env-file .env.docker
+```
+
+Komut uygulamayı durdurur, DB konteynerini yeni ortam ayarıyla yeniden oluşturur, yerel socket üzerinden DB rolünün parolasını günceller ve uygulamayı yeniden başlatır. Volume silmez. Yeni parola loga veya komut satırına yazılmaz. Bu, resmi PostgreSQL imajının yerel socket yönetim erişimine dayanan yerel demo aracıdır; üretim parola yönetimi değildir. İşlem yarıda kalırsa aynı komut yeniden çalıştırılabilir. DB sağlık kontrolü TCP üzerinden gerçek parola ile bağlantı kurar; ayar ile kayıtlı parola eşleşmiyorsa servis healthy sayılmaz.
+
+### Aynı makinede ikinci kopya
+
+Sabit Compose proje adı kaldırıldı. Varsayılan ad klasör isminden gelir; aynı isimli iki klasör de çakışabileceği için ikinci kurulumda **benzersiz proje adı ve farklı HTTP portu** seçin:
+
+```sh
+LIBRARY_HTTP_PORT=18089 docker compose -p library-review-2 --env-file .env.docker up --build -d --wait
+```
+
+Bu kurulumun log/durdurma/şifre değiştirme komutlarında da aynı `-p library-review-2` seçeneğini kullanın. Volume'lar proje adına göre ayrılır. Önceki sabit `library-modernization` projesinde veri varsa ona erişmek için `-p library-modernization` kullanın; proje adını değiştirmek eski veriyi taşımaz veya silmez.
+
 
 ## Test ve kapsam
 

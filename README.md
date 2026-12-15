@@ -1,6 +1,6 @@
 # Library Modernization — C# / ASP.NET Core'dan Java / Spring Boot'a
 
-Bu projede, hazır bir kütüphane uygulamasının kitap, yazar ve kategori akışlarını inceleyip Java ekosisteminde yeniden uyguladım. Amacım C# sözdizimini Java'ya çevirmekten çok; iş kurallarını, veri ilişkilerini, transaction sınırlarını ve hata davranışlarını anlayarak taşımaktı. Değiştirdiğim davranışları ve bu değişikliklerin maliyetlerini ayrıca kaydettim.
+Java/Spring Boot ile backend geliştirme deneyimimle, mevcut bir C# kütüphane uygulamasını kaynak davranışını koruyarak hedef ekosisteme uyarladım. Yapay zeka desteğiyle dönüştürülen kodu akışlar üzerinden inceledim; odağım mevcut mimarinin çözümlenmesi, framework/veritabanı farkları, transaction ve yan etki sınırları ile gerçek çalışma zamanı karşılaştırmasıydı.
 
 **Kaynak uygulama:** [snurdal/LibraryManagement](https://github.com/snurdal/LibraryManagement). Kaynak C# katmanları ve [MIT lisansı](LICENSE.txt) korunuyor; kaynak uygulamanın ilk geliştiricisi olduğum iddiasında değilim. [Orijinal README](docs/source-project-readme.md) ayrı saklanıyor.
 
@@ -8,7 +8,7 @@ Bu README, dönüşümün ana raporudur: kaynak/hedef mimariyi, önemli kararlar
 
 **13 Aralık 2026 doğrulaması:** Linux x64 üzerinde **110 Java testi**, kaynak C# ile Java arasında **13 karşılaştırma grubu** ve ayrıca gerçek PostgreSQL'de **5 çakışan kitap ekleme turu** geçti. [Başarılı çalışma zamanı karşılaştırması](https://github.com/aydog4nn/library-modernization/actions/runs/49149905087).
 
-**Birleşik teslim belgesi:** [Süreç ve teknik rapor](docs/teslim-raporu.md) | [Mail eki için PDF](docs/teslim-raporu.pdf). Kaynak analizi, yapay zeka desteğinin rolü, gerçek geliştirme sırası, issue/PR takibi, mimari kararlar, diyagramlar, test sonuçları ve terimler birlikte anlatılır. Medium taslağı dahil değildir.
+**Birleşik teslim belgesi:** [Süreç ve teknik rapor](docs/teslim-raporu.md) | [Mail eki için PDF](docs/teslim-raporu.pdf). Kaynak analizi, yapay zeka desteğinin rolü, gerçek geliştirme sırası, issue/PR takibi, mimari kararlar, diyagramlar, test sonuçları ve dönüşümde derinleştirilen teknik konular birlikte anlatılır. Medium taslağı dahil değildir.
 
 ## 1. Teslim kapsamı ve dönüşüm yöntemi
 
@@ -129,7 +129,7 @@ erDiagram
 
 Üç entity ortak kimlik, oluşturma tarihi ve active/deleted alanlarını `BaseEntity` üzerinden alıyor. Bir kitabın bir yazarı ve bir kategorisi var; çok yazarlı kitap veya ödünç verme modeli eklenmedi.
 
-### Neden her int alanını Integer yapmadım?
+### Kimlik ve nullable alanların eşlenmesi
 
 | Alan | Kaynak / hedef | Anlamı |
 | --- | --- | --- |
@@ -139,9 +139,9 @@ erDiagram
 | Kitap ekleme ilişki kimlikleri | C# zaten `int?` → Java `Integer` | Mevcut ilişki seçmek yerine yeni ilişki bilgisi gönderilebilir |
 | Güncelleme ilişki kimlikleri | Java `Integer` + `@NotNull/@Positive` | Eksik/geçersiz girdiye kontrollü hata verme |
 
-C# `int` de Java `int` de null tutmaz; C# `int?` ve Java `Integer` tutabilir. Wrapper seçimi null kontrolü ve boxing/unboxing maliyeti getirir; null `Integer` değerini `int`e açmak hata üretir. Kimliği `Long` yapmadım; kaynak SQL INT modelini gereksiz yere değiştirmedim.
+Tip eşlemesinde kalıcılık ve istek sözleşmesini esas aldım: kayıt öncesi kimliği null ile temsil etme, eksik istek alanını 0'dan ayırma ve kaynak SQL INT modelini gereksiz yere Long'a genişletmeme kararları uygulandı. Kaynak create DTO ilişki kimlikleri zaten nullable olduğundan bu kısım yeni bir özellik olarak sunulmuyor.
 
-### AuthorId kayboldu mu?
+### İlişki kimliğinin tek yazılabilir kaynaktan yönetilmesi
 
 Kaynak entity hem `AuthorId` hem `Author` taşıyor. Java entity'de `Book.author`, `@ManyToOne` / `@JoinColumn(name="author_id")` ile foreign key'e eşleniyor. Veritabanındaki kimlik kaybolmadı; aynı sütuna iki bağımsız yazılabilir alan tanımlamadım. İstek DTO'su `authorId` alıyor, servis görünür yazarı bulup entity ilişkisini kuruyor. İlişkinin sahibi foreign key'i taşıyan Book; karşı tarafta `mappedBy` kullanılıyor.
 

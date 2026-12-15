@@ -1,25 +1,30 @@
 # Library Modernization: dönüşüm süreci ve teknik teslim raporu
 
-**Tarih:** 14 Aralık 2026  
-**Depo:** [aydog4nn/library-modernization](https://github.com/aydog4nn/library-modernization)  
-**Kaynak:** [snurdal/LibraryManagement](https://github.com/snurdal/LibraryManagement)  
+**Tarih:** 15 Aralık 2026
+
+**Depo:** [aydog4nn/library-modernization](https://github.com/aydog4nn/library-modernization)
+
+**Kaynak:** [snurdal/LibraryManagement](https://github.com/snurdal/LibraryManagement)
+
 **Kapsam:** ASP.NET Core MVC / C# uygulamasının Java / Spring Boot ve PostgreSQL'e uyarlanması
 
 ## 1. Bu çalışmada ne yaptım?
 
-Hazır bir kütüphane uygulamasının kitap, yazar ve kategori akışlarını inceleyip Java tarafında yeniden kurdum. Benim için işin önemli kısmı yalnızca C# kodunu Java'ya çevirmek değildi. Eski uygulamada bir isteğin hangi katmanlardan geçtiğini, hangi kurallarla kabul edildiğini, verinin nerede değiştiğini ve hata olduğunda geride ne kaldığını anlamaya çalıştım.
+Bu çalışmaya Java/Spring Boot ile backend geliştirme deneyimimle başladım. Buradaki odağım, başka bir dil ve framework ile yazılmış mevcut uygulamanın davranışını çözümlemek ve Java karşılığına taşınırken hangi kuralların korunması, hangi farkların ayrıca kararlaştırılması gerektiğini incelemekti.
+
+Kaynakta bir isteğin izlediği yolu; EF Core üzerinden kalıcılığa nasıl ulaştığını, ilişki ve doğrulama kurallarını, transaction sınırlarını ve başarısız işlemlerin yan etkilerini takip ettim. Dönüşümü, sınıfların adlarını ve sözdizimini değiştirmekle sınırlamadım; kaynak uygulamanın gözlemlenebilir davranışını hedef uygulama ile karşılaştırdım.
 
 Kaynak projeyi referans alıp C# katmanlarını ve MIT lisansını korudum; Java uygulamasını ve dönüşüm kararlarını aynı depoda ayrı tuttum. Sonuç, tek süreçli katmanlı bir monolit oldu. Kaynakta olmayan mikroservis, mesajlaşma veya üretim dağıtım altyapısını bu göreve eklemedim.
 
 Bu rapor; kaynak analizini, geliştirme sırasını, mimari tercihleri, iş kurallarını, yaptığım iyileştirmeleri, kabul ettiğim maliyetleri ve gerçek test sonuçlarını bir araya getiriyor. Medium yazısı taslağını rapora dahil etmedim. Tekrarlayan açıklamaları birleştirdim; tarihli ara notlardaki eski test sayılarını güncel sonuç gibi taşımadım.
 
-Son doğrulama 13 Aralık 2026'da yapıldı: Linux x64 üzerinde 110 Java testi geçti; kaynak C# + SQL Server ile Java + PostgreSQL arasında 13 senaryo grubu geçti. Gerçek PostgreSQL'de beş çakışan kitap ekleme çifti ayrıca çalıştırıldı. Bu raporun 14 Aralık'ta düzenlenmesi yeni bir uygulama testi çalıştırıldığı anlamına gelmiyor.
+Son doğrulama 13 Aralık 2026'da yapıldı: Linux x64 üzerinde 110 Java testi geçti; kaynak C# + SQL Server ile Java + PostgreSQL arasında 13 senaryo grubu geçti. Gerçek PostgreSQL'de beş çakışan kitap ekleme çifti ayrıca çalıştırıldı. 15 Aralık'taki bu anlatım revizyonunda uygulama kodu değiştirilmedi; yeni bir uygulama testi çalıştırılmadı.
 
 ## 2. Yapay zekayı nerede ve nasıl kullandım?
 
-Bu çalışmayı yapay zeka desteğiyle ilerlettim. Kaynak kodu açıklamak, controller-servis-repository bağlantılarını çıkarmak, akış diyagramları ve iş listeleri hazırlamak, Java karşılıklarını geliştirmek, test/hata durumlarını incelemek ve teknik notları toparlamak için kullandım. Yapay zeka desteğini geliştirme sürecinin açık bir parçası olarak kullandım; ortaya çıkan kod ve açıklamaları proje davranışı ve testleri üzerinden değerlendirdim.
+Kod dönüşümünde yapay zeka desteğinden yararlandım. Kaynak mimarinin ve akışların çıkarılması, Java karşılıklarının üretilmesi, test senaryoları ve dokümantasyon için kullandım. Üretilen kodu, yapay zekayla birlikte akış akış okuyarak; kaynak davranışına, kullandığı framework mekanizmalarına ve hata sınırlarına göre inceledim.
 
-Benim çalışma yöntemim, bir kerede bütün sistemi üretmekten çok küçük akışlar üzerinden gitmekti. Önce bir davranışı konuştum; sonra hangi sınıfta karşılandığını, neden o tasarımın seçildiğini ve alternatifinin ne olduğunu sorguladım. Özellikle Integer/int, entity ilişkileri, servis sözleşmeleri, transaction sınırları, soft delete/cascade ve sorgu maliyetleri üzerinde durdum. Anlaşılmayan veya fazla büyük olan servis akışlarını daha küçük private metotlara ve katmanlara ayırdım.
+İncelemede özellikle EF Core/UnitOfWork ile Spring/JPA transaction modelinin karşılığını, nullable alanların sözleşmesini, dosya ile DB'nin farklı yaşam döngülerini ve sorguların yüklediği veriyi ele aldım. Servisleri küçük private metotlara ayırmak ve sözleşmeleri belirginleştirmek, dönüşümün izlenebilirliğini ve okunabilirliğini artırmak için yaptığım düzenlemelerdi. Bu bölümde kaynak-hedef eşlemesini ve dönüşümde yaptığım düzenlemeleri esas aldım.
 
 Yapay zekanın ürettiği açıklamayı tek başına kanıt kabul etmedim. Buna somut örnek, kaynak controller'da hesaplanan ilişkili kitapların ekranda da gösterildiği beklentisiydi. Gerçek C# çalıştırması ve Razor incelemesi ekranın bunları göstermediğini ortaya çıkardı. Kaynak uygulamayı bu beklentiye uydurmak yerine karşılaştırma testini ve raporu düzelttim. Graphify yorumlarını da kaynak davranışı, kod ve testlerle değerlendirdim; bütün önerileri otomatik uygulamadım.
 
@@ -33,11 +38,11 @@ Kaynak depoyu referans aldım, kendi GitHub depomu hazırladım ve kaynak C# kod
 
 ### 3.2 İlk mimariyi yapay zeka desteğiyle görünür hale getirdim
 
-İstek akışını ve Book-Author-Category ilişkisini diyagramlaştırdım. C# bilmediğim yerlerde kodu açıklatarak ilerledim. İlk analiz statik kod incelemesiydi; o anda Mac'te C# uygulaması çalıştırılmış değildi. Kaynak okumasından beklediğim davranışla daha sonra çalıştırarak kanıtladığım davranışı ayırdım.
+İstek akışını ve Book-Author-Category ilişkisini diyagramlaştırdım. C# ve EF Core'a özgü noktaları kaynak kod üzerinde açıklatarak inceledim. İlk analiz statik kod incelemesiydi; o anda Mac'te C# uygulaması çalıştırılmış değildi. Kaynak okumasından beklediğim davranışla daha sonra çalıştırarak kanıtladığım davranışı ayırdım.
 
 ### 3.3 Java iskeleti, modeller ve liste DTO'sunu oluşturdum
 
-8 Aralık'taki ilk üç geliştirme commit'i Spring Boot temeli, kitap/yazar/kategori modelleri ve liste DTO/mapper karşılığını oluşturdu. Bunlar sırasıyla `597f75c`, `d7b34a2` ve `46a8d62` commit'lerinde görülebilir. Entity kimliğinin yaşam döngüsü ve nullable istek alanları bu aşamada tartışıldı.
+8 Aralık'taki ilk üç geliştirme commit'i Spring Boot temeli, kitap/yazar/kategori modelleri ve liste DTO/mapper karşılığını oluşturdu. Bunlar sırasıyla `597f75c`, `d7b34a2` ve `46a8d62` commit'lerinde görülebilir. Bu aşamada kaynak kimlik üretimi ve nullable istek alanlarının Java sözleşmesine nasıl yansıyacağı belirlendi.
 
 ### 3.4 İşleri issue'lara ayırdım ve takibi düzenledim
 
@@ -61,7 +66,7 @@ PostgreSQL'de Türkçe karakterlerin kaydedilip okunması yetmedi; büyük/küç
 
 ### 3.9 Güncelleme, soft delete ve ilişkili yönetim akışlarını tamamladım
 
-#7 / PR #21 ile kitap güncelleme, kapak değişimi ve soft delete; #8 / PR #22 ile yazar/kategori, biyografi, fotoğraf ve görünür kitap sayıları eklendi. Burada ilişkiyi fiziksel silmek ile kaydı görünmez yapmak arasındaki farkı, dosyanın DB commit'inden önce/sonra silinmesinin etkisini ve liste sorgularının maliyetini ele aldım.
+#7 / PR #21 ile kitap güncelleme, kapak değişimi ve soft delete; #8 / PR #22 ile yazar/kategori, biyografi, fotoğraf ve görünür kitap sayıları eklendi. Soft delete yaklaşımını bu akışta ayrıntılı öğrendim; görünürlük sorgularına etkisini, FK cascade ile farkını ve geri alma/temizleme sınırlarını inceledim. Görsel değişiminde commit öncesi/sonrası dosya silme sırasını ve liste sorgularının maliyetini de ele aldım.
 
 ### 3.10 Arayüzü mevcut servis ve API'ye bağladım
 
@@ -173,7 +178,7 @@ Okuma ekranı kendi uygulamasının API'sine HTTP çağrısı yapmıyor; page co
 | DTO / mapper | API ve ekranın ihtiyaç duyduğu veri; entity'yi dışarı açmama | [BookCreateRequest](../backend-java/src/main/java/com/aydog4nn/library/dto/book/BookCreateRequest.java), [BookMapper](../backend-java/src/main/java/com/aydog4nn/library/mapper/BookMapper.java) |
 | Storage | Görsel doğrulama, güvenli okuma/yazma ve silme | [FileSystemCoverStorage](../backend-java/src/main/java/com/aydog4nn/library/storage/FileSystemCoverStorage.java) |
 
-Interface/Impl controller'ın sözleşmeye bağımlı kalmasını sağlar; ek dosya ve gezinme maliyeti vardır. Her servisin abstract olması gerekmez. Ortak durum/uygulama paylaşımı ihtiyacı olmayan sınıflara abstract katman eklenmedi. Validator ve mapper gibi yardımcılar da sırf simetri için interface'e bölünmedi.
+Kaynak servis sözleşmelerinin karşılığını Java'da interface/Impl düzeniyle kurdum. Ortak uygulama paylaşımı gerektirmeyen servisler için ilave abstract katman oluşturmadım; validator ve mapper gibi yardımcıları da ikinci bir sözleşmeyle sarmalamadım. Bu ayrım controller bağımlılıklarını görünür kılıyor; ek dosya ve gezinme maliyeti getiriyor.
 
 Bu düzen tam bir hexagonal mimari olarak sunulmuyor: örneğin servis dosya girdisinde Spring `MultipartFile` türünü kullanıyor. Kaynak `Task/async` metotlarını `CompletableFuture` ile mekanik olarak kopyalamadım; Spring MVC ve bloklayan JPA üzerinde sadece dönüş tipini değiştirmek non-blocking erişim sağlamaz.
 
@@ -213,7 +218,7 @@ erDiagram
 
 Üç entity ortak kimlik, oluşturma tarihi ve active/deleted alanlarını `BaseEntity` üzerinden alıyor. Bir kitabın bir yazarı ve bir kategorisi var; çok yazarlı kitap veya ödünç verme modeli eklenmedi.
 
-### Neden her int alanını Integer yapmadım?
+### Kimlik ve nullable alanların eşlenmesi
 
 | Alan | Kaynak / hedef | Anlamı |
 | --- | --- | --- |
@@ -223,13 +228,13 @@ erDiagram
 | Kitap ekleme ilişki kimlikleri | C# zaten `int?` → Java `Integer` | Mevcut ilişki seçmek yerine yeni ilişki bilgisi gönderilebilir |
 | Güncelleme ilişki kimlikleri | Java `Integer` + `@NotNull/@Positive` | Eksik/geçersiz girdiye kontrollü hata verme |
 
-C# `int` de Java `int` de null tutmaz; C# `int?` ve Java `Integer` tutabilir. Wrapper seçimi null kontrolü ve boxing/unboxing maliyeti getirir; null `Integer` değerini `int`e açmak hata üretir. Kimliği `Long` yapmadım; kaynak SQL INT modelini gereksiz yere değiştirmedim.
+Tipleri birebir isim benzerliğine göre çevirmek yerine kalıcılık ve istek sözleşmesini esas aldım. Kaynaktaki SQL INT kimliğini Long'a genişletmedim; Java entity'sinde kayıt öncesi durumu Integer/null ile temsil ettim. İsteklerde eksik alanın 0'a dönüşerek anlam kaybetmesini önledim. Kaynak create DTO ilişki kimlikleri zaten nullable olduğundan bu kısmı yeni bir özellik olarak sunmadım.
 
-### AuthorId kayboldu mu?
+### İlişki kimliğinin tek yazılabilir kaynaktan yönetilmesi
 
 Kaynak entity hem `AuthorId` hem `Author` taşıyor. Java entity'de `Book.author`, `@ManyToOne` / `@JoinColumn(name="author_id")` ile foreign key'e eşleniyor. Veritabanındaki kimlik kaybolmadı; aynı sütuna iki bağımsız yazılabilir alan tanımlamadım. İstek DTO'su `authorId` alıyor, servis görünür yazarı bulup entity ilişkisini kuruyor. İlişkinin sahibi foreign key'i taşıyan Book; karşı tarafta `mappedBy` kullanılıyor.
 
-Entity'leri doğrudan JSON olarak döndürmedim. DTO ayrımı API'yi şemadan ayırır, çift yönlü ilişkilerde JSON döngüsünü ve kontrolsüz lazy yüklemeyi azaltır. Bedeli mapper/DTO kodudur. Küçük model için manuel mapper seçildi; daha büyük modelde MapStruct gibi araçlar değerlendirilebilir. Record DTO derin değişmezlik garantisi değildir; bazı liste alanlarında ayrıca `List.copyOf` kullanılıyor.
+Kaynak AutoMapper dönüşümlerini, hedefte işlem bazlı record DTO'lar ve manuel mapper ile karşıladım. Eşlemede sistem alanlarının yazma DTO'larına açılmaması, liste/detay yükleme farkları ve çift yönlü ilişkilerin HTTP sözleşmesine taşınmaması üzerinde durdum. Model küçük olduğundan manuel dönüşümleri tercih ettim; bunun bakım maliyeti büyürse MapStruct değerlendirilebilir. Liste taşıyan bazı DTO'larda `List.copyOf` kullanılıyor.
 
 Kaynak DTO'lardaki `ShortContent`, Book entity'sinde kalıcı karşılığı olmadığı için taşınmadı. Kullanılan `ShortDescription` ise açıklamanın ilk 500 karakterinden, gerekirse `...` eklenerek üretiliyor.
 
@@ -513,59 +518,29 @@ Aşağıdaki belgelerden aynı konuyu anlatan kısımları tek yerde topladım; 
 | postgresql-concurrency.md | Gerçek çakışma düzeni, fiziksel satır/dosya kontrolleri ve yarış kapsamı |
 | runtime-comparison-evidence.md | SQL Server/C# ile PostgreSQL/Java arasında 13 grubun gerçek sonuçları |
 | backend-java/README.md / verification/README.md | API, yerel kurulum, smoke/race testi ve Linux karşılaştırma düzeni |
-| terminology.md | Aşağıdaki terimlerin projedeki karşılıkları |
+| terminology.md | Dönüşümde öğrendiğim ve üzerinde durduğum konuların uygulama karşılıkları; temel kavram sözlüğü kısaltıldı |
 | issue-close-drafts.md | İş takibi, issue/PR ayrımı ve kapanışta kanıt/sınır belirtme yöntemi |
 
-## 21. Terimleri projedeki karşılıklarıyla nasıl açıklıyorum?
+## 21. Dönüşüm sırasında öğrendiğim ve derinleştirdiğim konular
 
-| Terim | Bizde ne demek? | Kod / dikkat noktası |
+Bu çalışmada soft delete yaklaşımını ayrıntılı öğrendim; filtreleme, ilişkili kayıtlar ve kalıcı temizleme politikasıyla birlikte ele aldım. Aşağıdaki diğer başlıkları ise mevcut backend pratiğimden hareketle, dönüşümde ortaya çıkan veri tutarlılığı ve uyumluluk sorunlarına etkileri üzerinden derinleştirdim.
+
+| Konu | Projede üzerinde durduğum nokta | Karara etkisi |
 | --- | --- | --- |
-| Modernizasyon | Davranışı anlayarak uygulamayı yeni ekosistemde yeniden kurmak | Dil, framework, veritabanı ve ekran birlikte değişiyor |
-| Davranış eşdeğerliği / behavioral parity | Aynı girdide iş açısından aynı sonuç | Kod benzemesi veya derlenmesi bunu kanıtlamaz |
-| Characterization test | Eski sistemin mevcut davranışını testle kayıt altına almak | Kaynak davranışı runtime karşılaştırmasında kayıt altına alındı; bütün Java testlerini topluca bu adla adlandırmıyorum |
-| Katmanlı mimari / layered architecture | Sunum, iş kuralı ve kalıcılık sorumluluklarını ayırmak | controller → service → repository |
-| Monolit | Tek uygulama olarak derlenen/dağıtılan sistem | Paket adı service olan sınıflar mikroservis değildir |
-| MVC | İstek kontrolü, veri/model ve görünümün ayrılması | PageController + DTO + Thymeleaf |
-| SSR / server-side rendering | HTML'i sunucunun hazırlaması | Razor'ın Java tarafındaki tercihi Thymeleaf |
-| DI / dependency injection | Nesnenin bağımlılıklarını framework'ün vermesi | Constructor ile BookQueryService alınır |
-| IoC / inversion of control | Nesne kurma/yaşam döngüsü kontrolünün container'a geçmesi | Spring application context |
-| Sözleşme / interface | Çağıranın hangi işlemi isteyebileceğini tanımlar | BookCreateService; ek dosya maliyeti var |
-| DTO | Dışarı taşınan veri modeli | Record istek/yanıtlar; entity'den ayrı |
-| Entity | Veritabanına eşlenen, kimliği olan model | Book/Author/Category |
-| ORM | Nesne ilişkilerini ilişkisel tablolara eşlemek | Hibernate; SQL ve DB maliyeti ortadan kalkmaz |
-| JPA | Java kalıcılık sözleşmesi | Hibernate uygulayıcı, Spring Data repository kolaylaştırıcı |
-| Unit of Work | Aynı işteki değişiklikleri bir kayıt sınırında toplamak | Kaynak UnitOfWork; hedefte persistence context + transaction |
-| Foreign key | Kitabın geçerli yazar/kategori satırına bağlanması | author_id / category_id |
-| Lazy loading | İlişkiyi ihtiyaç oluştuğunda yüklemek | Transaction dışı erişim ve N+1 riski |
-| EntityGraph / fetch plan | Sorguda hangi ilişkilerin yükleneceğini belirtmek | BookRepository'de author/category |
-| N+1 | Bir liste sorgusundan sonra her satır için ek sorgu oluşması | Her kitabın yazarını tek tek yüklememeye dikkat |
-| Projection | Tam entity yerine gerekli alanları sorgulamak | Yazar/kategori özetleri ve medya yolu |
-| Specification | Koşulları birleştirilebilir sorgu parçalarına ayırmak | BookSpecifications, AND filtreleri |
-| Pagination | Sonuçları sınırlı sayfalarda sunmak | PageRequest; önce bütün veriyi almak çözümü bozar |
-| Migration | Şemayı sürümlü adımlarla değiştirmek | Flyway V1; uygulanmış dosya sessizce değiştirilmez |
-| Transaction / ACID | Veritabanı işinin commit veya rollback sınırı | Yerel dosya sistemi bu transaction'a dahil değil |
-| Isolation / SERIALIZABLE | Eş zamanlı transaction'ların hangi etkileşimlere izin vereceği | Güçlü izolasyon çakışma/geri alma maliyeti getirir |
-| Race condition | Kontrol ile değişiklik arasına başka işlemin girmesi | Aynı başlığın eş zamanlı oluşturulması |
-| Compensating cleanup | Ortak transaction'a girmeyen kaynağı hata sonrası temizlemek | Yeni dosyayı silmek; çökmede mutlak garanti yok |
-| Soft delete | Satırı silmek yerine görünürlüğünü kapatmak | active/deleted; DB büyümesi ve filtre disiplini |
-| Cascade delete | Fiziksel üst kayıt silinince bağlı satırların silinmesi | SQL FK davranışı; soft delete ile aynı şey değil |
-| Collation | DB'nin metin eşleştirme/sıralama kuralları | SQL Server'dan PostgreSQL'e otomatik aynı gelmez |
-| Authentication / authorization | Kullanıcının kim olduğu / neye izinli olduğu | Bu sürümde yok; görünürlük filtresi bunun yerini tutmaz |
-| ProblemDetail | API hatası için ortak yapı | status/detail/errors; kullanıcıya stack trace gönderilmez |
-| Multipart | Aynı HTTP isteğinde JSON ve dosya bölümleri | book+cover, author+photo; boundary tarayıcıdan |
-| Idempotency | Tekrar uygulamanın etkisinin değişmemesi | Düğmeyi kapatmak gerçek sunucu idempotency mekanizması değildir |
-| Smoke test | Temel çalışan akışları hızlı kontrol etmek | scripts/smoke_java_flow.py; tam regresyon yerine geçmez |
-| Trade-off | Bir avantaj için kabul edilen maliyet | SSR'nin sadeliği ↔ sayfa yenileme; soft delete ↔ veri birikimi |
-| NFC normalizasyonu | Eşdeğer Unicode yazımlarını ortak bileşik biçime getirme | Harf küçültmekle aynı işlem değil; arama girdisinde kullanılıyor |
-| Temporal precision | Tarihin saklanabildiği hassasiyet | Java nanosaniye, DB TIMESTAMP(6) mikrosaniye taşıyabilir |
-| ETag / conditional GET | İçeriği tekrar göndermeden önce değişip değişmediğini doğrulama | 304 ağ gövdesini azaltır; DB/disk/hash maliyeti sürer |
-| Dirty checking | Managed entity değişikliklerinden commit sırasında SQL üretme | Her setter için ayrıca save gerekmez; detached nesne aynı değildir |
-| Schema migration / data migration | Şema sürümünü değiştirme / mevcut kayıtları aktarma | Flyway V1 birincisini yapar; SQL Server kayıtları taşınmadı |
+| Soft delete ve cascade | Kaydı görünmez yapmak, fiziksel silme ve ilişkili kayıt davranışı ayrı mekanizmalar | active/deleted filtreleri, bağlı kayıt silme engeli ve kalıcı temizlik ihtiyacı birlikte değerlendirildi |
+| Davranış eşdeğerliği | Aynı iş isteğinde kabul/ret sonucu ve kalıcı yan etkilerin karşılaştırılması | Benzer sınıflar veya başarılı derleme yerine çalışan iki uygulamaya ortak senaryolar uygulandı |
+| Transaction ve dosya yaşam döngüsü | Görsel dosyasının DB rollback'ine katılmaması ve commit aşamasındaki hatalar | Dosyayı transaction dışında hazırlama, commit sonrası eski dosyayı temizleme ve hata telafisi sırası seçildi |
+| SERIALIZABLE / serialization failure | İki isteğin aynı kontrolü geçip yazmaya ilerlemesi; DB'nin birini iptal edebilmesi | Gerçek PostgreSQL yarışında 201/409, fiziksel kayıt ve artık dosya kontrol edildi |
+| Collation / Unicode normalizasyonu | Türkçe I varyantları ve birleşik/ayrıştırılmış karakterlerin farklı sağlayıcılarda eşleşmesi | Açık harf katlama ve arama girdisinde NFC; tam collation eşdeğerliği varsayılmadı |
+| Zaman hassasiyeti ve iş takvimi | Kalıcı tarih hassasiyeti ile yayın yılına uygulanan saat diliminin ayrı olması | Tarih koruma testi DB'den okunan değere bağlandı; yıl sınırı ortak Clock ile test edildi |
+| Fetch planı ve sorgu maliyeti | Sayfalama, ilişkilerin yüklenmesi ve özet sorgularının hangi veriyi taşıdığı | EntityGraph / projection ve sorgu-nesne sayısı kontrolleriyle yükleme davranışı izlendi |
+| Şema uyarlaması ve veri aktarımı | PostgreSQL şemasını kurmanın kaynak SQL Server kayıtlarını taşımaması | Flyway geçmişi ayrı tutuldu; kimlik/FK/sayaç aktarımı tamamlanmış iş olarak gösterilmedi |
+| Koşullu medya GET'i | Görünürlük denetimi sürerken aynı dosyanın yeniden aktarımını azaltma | ETag/304 kullanıldı; DB/disk/hash maliyetinin devam ettiği belirtildi |
+
+Bu incelemeleri kodda yaptığım seçimlerle, değerlendirdiğim alternatiflerle ve test sonuçlarıyla ilişkilendirdim. Her başlıkta dönüşümün hangi sorununu ele aldığını ve karşılığında kabul ettiğim maliyeti belirttim.
 
 ## 22. Teslim ettiğim şey ve kapsam sınırı
 
 Teslimim; kaynağı korunmuş C# uygulaması, çalışan Java karşılığı, yerel kurulum bilgileri, otomatik testler, gerçek DB doğrulamaları ve karar/kanıt raporlarıdır. Kaynak ve hedefi birlikte inceleyen kişi yalnızca benzer dosya adlarını değil, aynı isteğin kabul/ret davranışını ve kalıcı yan etkilerini karşılaştırabilir.
 
 110 normal test, gerçek PostgreSQL yarış testi ve 13 grup karşılaştırması güçlü bir kontrol kümesidir; tüm girişler için hatasızlık veya üretime hazırlık garantisi değildir. Gerçek veri aktarımı, kullanıcı/rol sistemi, uygulama container imajı, üretim dağıtımı, yedekleme ve gözlemleme bu sürümün tamamlanmış özelliği değildir.
-
-Gönderim için repo kodu ve bu rapor birlikte değerlendirilmelidir. Repo private olduğu için alıcının erişimi ayrıca sağlanmalıdır. Bu belge teknik teslim raporudur; Medium yazısı veya bütün özelliklerin üretimde işletildiği iddiası değildir.
